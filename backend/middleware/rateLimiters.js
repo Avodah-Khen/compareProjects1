@@ -153,6 +153,18 @@ export const mediaSignLimiter = rateLimit({
 });
 
 // ---------------------------------------------------------------------------
+// Listing files kept on this computer (development only)  —  1000 req / 60 s
+// ---------------------------------------------------------------------------
+// High because every photo on a page is one request.
+// Applied to: /api/local-media
+export const localMediaLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: 60_000,
+  max: 1000,
+  message: { error: 'Too many requests — please slow down.' },
+});
+
+// ---------------------------------------------------------------------------
 // Auth endpoints  —  10 req / 15 min
 // ---------------------------------------------------------------------------
 // Hard cap for login / register / password-reset to limit credential stuffing.
@@ -302,6 +314,32 @@ export const adminActionLimiter = rateLimit({
 // leaked/stolen customer token rather than a primary defense.
 // Applied to: GET /api/customers/me, all of /api/customerActivity/*
 export const customerActionLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: 60_000,
+  max: 60,
+  message: { error: 'Too many requests — please slow down.' },
+});
+
+// ---------------------------------------------------------------------------
+// Notification bell  —  300 req / 60 s
+// ---------------------------------------------------------------------------
+// Own counter: every open tab polls the unread count once a minute, and many
+// people behind one carrier IP must not use up each other's action budget.
+// Applied to: /api/customers/notifications, /api/auth/notifications
+export const notificationLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: 60_000,
+  max: 300,
+  message: { error: 'Too many requests — please slow down.' },
+});
+
+// ---------------------------------------------------------------------------
+// Push devices  —  60 req / 60 s
+// ---------------------------------------------------------------------------
+// A browser registers when it allows notifications, on login/logout, and once a
+// day. No login needed, so this stops one client filling the collection.
+// Applied to: /api/devices, /api/customers/devices, /api/auth/devices
+export const deviceLimiter = rateLimit({
   ...sharedOptions,
   windowMs: 60_000,
   max: 60,

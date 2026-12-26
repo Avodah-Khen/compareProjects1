@@ -3,6 +3,7 @@ import DiscoverFeaturedProjects from './HomePageComponents/DiscoverFeaturedProje
 import RecentlyAdded from './HomePageComponents/RecentlyAdded';
 import PostPropertyBanner from './HomePageComponents/PostPropertyBanner';
 import HomeLoanBanner from './HomePageComponents/HomeLoanBanner';
+import PriceTrends from './HomePageComponents/PriceTrends';
 import HomeHero from './HomePageComponents/HomeHero';
 import BrowseByType from './HomePageComponents/BrowseByType';
 import HomeShortlist from './HomePageComponents/HomeShortlist';
@@ -14,6 +15,7 @@ import SectionErrorBoundary from '../../shared/SectionErrorBoundary/SectionError
 
 import { useCompare } from '../../contexts/CompareContext';
 import Seo from '../../database/Seo';
+import './Home.css';
 
 
 function Home() {
@@ -21,7 +23,7 @@ function Home() {
 
   return (
 
-    <div>
+    <div className="home-page">
 
       <Seo
         title="CompareProjects | Find & Compare Real Estate Projects"
@@ -106,6 +108,10 @@ function Home() {
       <section>
         <HomeLoanBanner />
       </section>
+
+      <SectionErrorBoundary name="price-trends">
+        <PriceTrends />
+      </SectionErrorBoundary>
 
 
     </div>
