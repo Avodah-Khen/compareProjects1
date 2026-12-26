@@ -1,103 +1,96 @@
 // frontend-vite/src/pages/Home/HomePageComponents/BrowseByType.jsx
 //
-// Home carousel of every property type (Residential + Commercial in one row).
-// Compact cards: brand-coloured icon, type name centred, group as a caption.
-// Each card opens /properties already filtered to that type. Data comes from
+// Home "Browse by property type": a street. Every type is a drawn building
+// (TypeBuilding.jsx) standing on one ground line, name underneath, Residential
+// and Commercial side by side.
+// Each building opens /properties already filtered to that type. Data comes from
 // PROPERTY_TYPE_CONFIG (read-only here); the BHK group is skipped.
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { Pause, Play } from "lucide-react";
 import { PROPERTY_TYPE_CONFIG } from "../../../assests/constants/propertyTypeConfig";
+import useAutoCarousel from "../../../hooks/useAutoCarousel";
+import TypeBuilding from "./TypeBuilding";
 import "./BrowseByType.css";
 
-const TYPES = (PROPERTY_TYPE_CONFIG ?? [])
-  .filter((group) => group.target === "propertyType")
-  .flatMap((group) => (group.items ?? []).map((item) => ({ ...item, group: group.group })));
+const GROUPS = (PROPERTY_TYPE_CONFIG ?? []).filter(
+  (group) => group.target === "propertyType" && group.items?.length
+);
 
-const BrowseByType = () => {
-  const trackRef = useRef(null);
-  const [canPrev, setCanPrev] = useState(false);
-  const [canNext, setCanNext] = useState(false);
-
-  const updateArrows = useCallback(() => {
-    const el = trackRef.current;
-    if (!el) return;
-    setCanPrev(el.scrollLeft > 1);
-    setCanNext(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
-  }, []);
-
-  useEffect(() => {
-    updateArrows();
-    window.addEventListener("resize", updateArrows);
-    return () => window.removeEventListener("resize", updateArrows);
-  }, [updateArrows]);
-
-  const scrollByCard = (direction) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const card = el.querySelector(".home-bbt__item");
-    const step = card ? card.getBoundingClientRect().width * 2 : el.clientWidth;
-    el.scrollBy?.({ left: direction * step, behavior: "smooth" });
-  };
-
-  if (TYPES.length === 0) return null;
+// One group on its ground line. On phones Commercial is wider than the screen,
+// so it moves by itself; the pause button shows only then.
+const Street = ({ group }) => {
+  const { sectionRef, trackRef, ordered, overflows, playing, setPlaying, handleTouch } =
+    useAutoCarousel(group.items);
 
   return (
-    <div className="home-bbt" role="region" aria-labelledby="home-bbt-heading">
-      <div className="home-bbt__header">
-        <div>
-          <h2 id="home-bbt-heading" className="home-bbt__title">
-            Browse by property type
-          </h2>
-          <p className="home-bbt__subtitle">Residential homes and commercial spaces</p>
-        </div>
-
-        <div className="home-bbt__controls">
+    <section
+      ref={sectionRef}
+      className="home-bbt__group"
+      aria-labelledby={`home-bbt-${group.key}`}
+    >
+      <div className="home-bbt__group-head">
+        <h3 id={`home-bbt-${group.key}`} className="home-bbt__group-label">
+          {group.group}
+        </h3>
+        {overflows && (
           <button
             type="button"
-            className="home-bbt__arrow"
-            aria-label="Previous property types"
-            onClick={() => scrollByCard(-1)}
-            disabled={!canPrev}
+            className="home-bbt__pause"
+            aria-label={playing ? "Pause automatic sliding" : "Start automatic sliding"}
+            onClick={() => setPlaying((p) => !p)}
           >
-            <ChevronLeft size={18} aria-hidden="true" />
+            {playing ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
           </button>
-          <button
-            type="button"
-            className="home-bbt__arrow"
-            aria-label="Next property types"
-            onClick={() => scrollByCard(1)}
-            disabled={!canNext}
-          >
-            <ChevronRight size={18} aria-hidden="true" />
-          </button>
-        </div>
+        )}
       </div>
-
-      <ul className="home-bbt__track" ref={trackRef} onScroll={updateArrows}>
-        {TYPES.map((item) => {
+      <ul
+        className="home-bbt__chips"
+        ref={trackRef}
+        onPointerDown={handleTouch}
+        onWheel={handleTouch}
+      >
+        {ordered.map((item) => {
           const Icon = item.icon;
           return (
             <li key={item.value} className="home-bbt__item">
               <Link
                 to={`/properties?propertyType=${encodeURIComponent(item.value)}`}
-                className="home-bbt__card"
+                className="home-bbt__chip"
               >
-                {Icon && (
-                  <span className="home-bbt__icon">
-                    <Icon size={24} aria-hidden="true" />
-                  </span>
-                )}
-                <span className="home-bbt__name">{item.label}</span>
-                <span className="home-bbt__group">
-                  {item.group}
-                  <ArrowRight size={12} aria-hidden="true" className="home-bbt__go" />
+                <span className="home-bbt__icon">
+                  <TypeBuilding
+                    type={item.value}
+                    fallback={Icon && <Icon strokeWidth={1} aria-hidden="true" />}
+                  />
                 </span>
+                <span className="home-bbt__name">{item.label}</span>
               </Link>
             </li>
           );
         })}
       </ul>
+    </section>
+  );
+};
+
+const BrowseByType = () => {
+  if (GROUPS.length === 0) return null;
+
+  return (
+    <div className="home-bbt" role="region" aria-labelledby="home-bbt-heading">
+      <div className="home-bbt__header">
+        <h2 id="home-bbt-heading" className="home-bbt__title">
+          Browse by property type
+        </h2>
+        <p className="home-bbt__subtitle">Residential homes and commercial spaces</p>
+      </div>
+
+      <div className="home-bbt__groups">
+        {GROUPS.map((group) => (
+          <Street key={group.key} group={group} />
+        ))}
+      </div>
     </div>
   );
 };
