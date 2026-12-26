@@ -63,12 +63,13 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | POST | /api/leads/developer | routes/leadRoutes.js:17 | no (same) | public | body | Postgres Lead, Enquiry | yes |
 | POST | /api/password-reset-requests | routes/passwordResetRequestRoutes.js:7 | no (passwordResetRequestLimiter) | public | body | Mongo PasswordResetRequest (controllers/passwordResetRequestController.js:18) | yes |
 | GET | /api/discover/localities | routes/discoverRoutes.js:16 | no (readLimiter) | public | — | Property (aggregate) | no |
+| GET | /api/discover/stages | routes/discoverRoutes.js:20 | no (readLimiter) | public | — | Property (aggregate) | yes |
 | GET | /api/locations/search | routes/locationRoutes.js:10 | no (locationSuggestLimiter) | public | query (q) | MISSING: not verified (locationSearchService) | unknown |
+| GET | /api/price-trends | routes/priceTrendRoutes.js:9 | no (readLimiter) | public | — | PriceTrend (aggregate) | yes |
 | GET | /api/news/real-estate | routes/newsRoutes.js:8 | no (publicLimiter) | public | — | external feed (not verified) | no |
-| GET | /api/geocode/reverse | routes/geocodeRoutes.js:6 | — | — | — | — | — |
+| GET | /api/geocode/reverse | routes/geocodeRoutes.js:7 | no (geocodeLimiter) | public | query (lat, lon) | OpenStreetMap Nominatim (external) | yes |
 
 Notes:
-- `routes/geocodeRoutes.js` is **not mounted** in `server.js` (no `/api/geocode` line). Route is dead code unless mounted.
 - Media signing for customers and developers both call `controllers/mediaController.js:39` (`signUploads`). Whether the signed upload is bound to a listing id: MISSING in the code I read (see Unknowns).
 
 ---
@@ -79,7 +80,7 @@ Routes: `frontend-vite/src/App.jsx`. Guards: `ProtectedRoute` (developer/admin) 
 
 | route / component | file | endpoints it calls | holds auth state? |
 |---|---|---|---|
-| `/` Home | App.jsx:139; pages/Home/HomePageComponents/DiscoverFeaturedProjects.jsx:45, RecentlyAdded.jsx:29; shared/Footer/Footer.jsx:68 | GET /api/properties/featured, /recent, /api/discover/localities | no |
+| `/` Home | App.jsx:139; pages/Home/HomePageComponents/DiscoverFeaturedProjects.jsx:45, RecentlyAdded.jsx:29; shared/Footer/Footer.jsx:68 | GET /api/properties/featured, /recent, /api/discover/localities, /api/discover/stages, /api/price-trends | no |
 | `/properties` | App.jsx:140; pages/Properties/Properties.jsx:120,154 | GET /api/properties/filters, GET /api/properties | no |
 | `/compare` | App.jsx:147; features/compare/hooks/useCompareRecommendations.js:7 | GET /api/properties/related/:id; PUT /api/customerActivity/compare (via CustomerActivityContext.jsx:136) | no (reads CustomerActivityContext) |
 | `/property/:id` | App.jsx:155; hooks/useProperty.js:5, hooks/useProjectUnits.js:6; features/property-details/.../RelatedProperties.jsx:19; SmartContactForm.jsx:260; ContactFormm.jsx:136; QuickLinks.jsx:206 | GET /api/properties/:id, /related/:id, /project-units/:id; POST /api/leads/customer | no |
@@ -173,7 +174,7 @@ role: {
   - Admin: `adminApproval.test.js`, `adminReviewQueue.test.js`
   - Customers: `customerEnquiries.test.js`, `customerProfileFields.test.js`, `customerRateLimit.test.js`, `customerActivityHeart.test.js`, `customerActivityCompare.test.js`, `agentApplication.test.js`
   - Leads: `leadIntake.test.js`, `turnstile.test.js`
-  - Search and browse: `search.test.js`, `searchEdgeCases.test.js`, `listingSearch.test.js`, `propertyFilters.test.js`, `propertyGrouping.test.js`, `propertyProjectUnits.test.js`, `propertyListedByFilter.test.js`, `locationSearch.test.js`, `discoverLocalities.test.js`
+  - Search and browse: `search.test.js`, `searchEdgeCases.test.js`, `listingSearch.test.js`, `propertyFilters.test.js`, `propertyGrouping.test.js`, `propertyProjectUnits.test.js`, `propertyListedByFilter.test.js`, `locationSearch.test.js`, `discoverLocalities.test.js`, `discoverStages.test.js`
   - Other: `originCheck.test.js`, `health.test.js`, `smoke.test.js`, `validateEnv.test.js`, `errorLogging.test.js`, `gracefulShutdown.test.js`, `newsFallback.test.js`, `passwordResetRequest.test.js`, `plainText.test.js`
 
 **Frontend** (`frontend-vite/`)
@@ -196,7 +197,7 @@ role: {
 ## Unknowns
 
 1. **Stack mismatch.** The request says `frontend/` on Vercel, Express + `pg`. The repo has `frontend-vite/` on Render, and Mongo is the main database (Prisma/Postgres is used only for leads and enquiries). This map follows the repo. Confirm.
-2. **`/api/geocode/reverse`.** `routes/geocodeRoutes.js` exists but is not mounted in `server.js`. Keep it (mount it), or delete it?
+2. **`/api/geocode/reverse`.** Resolved 25 Dec 2026: mounted, used by the header's location button.
 3. **`ENABLE_CUSTOMER_LISTINGS` flag.** All `/api/customers/listings/*` routes exist only when this env var is `'true'` (server.js:63). Should the map treat them as in scope for tests now?
 4. **Heart and compare IDs.** Should `toggle-heart` and `compare` reject IDs that are not real, approved properties? The code does not check today. Intended behaviour?
 5. **Media signing.** `controllers/mediaController.js:39` (`signUploads`) does not appear to bind the signed upload to a listing id. I did not read `signBodySchema` in full. Is that intended?

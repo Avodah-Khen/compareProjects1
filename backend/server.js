@@ -24,9 +24,13 @@ import discoverRoutes from './routes/discoverRoutes.js';
 
 import leadRoutes from './routes/leadRoutes.js';
 import healthRoutes from './routes/healthRoutes.js';
+import localMediaRoutes from './routes/localMediaRoutes.js';
+import { isLocalMediaEnabled } from './services/mediaStorage.js';
 
 import newsRoutes from "./routes/newsRoutes.js";
 import locationRoutes from "./routes/locationRoutes.js";
+import geocodeRoutes from "./routes/geocodeRoutes.js";
+import priceTrendRoutes from "./routes/priceTrendRoutes.js";
 import passwordResetRequestRoutes from './routes/passwordResetRequestRoutes.js';
 
 import prisma from "./config/prisma.js";
@@ -72,8 +76,13 @@ app.use('/api/discover', discoverRoutes);  //have to fix this
 
 app.use('/api/leads', leadRoutes);
 
+// Listing photos kept on this computer; never on in production
+if (isLocalMediaEnabled()) app.use('/api/local-media', localMediaRoutes);
+
 app.use('/api/news', newsRoutes);
 app.use("/api/locations", locationRoutes);
+app.use("/api/geocode", geocodeRoutes);
+app.use("/api/price-trends", priceTrendRoutes);
 app.use('/api/password-reset-requests', passwordResetRequestRoutes); // developer/admin "forgot password" popup
 
 
