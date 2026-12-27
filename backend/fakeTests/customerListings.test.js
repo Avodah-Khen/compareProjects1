@@ -143,6 +143,20 @@ describe("POST /api/customers/listings", () => {
     expect(list.status).toBe(200);
   });
 
+  it("lets an owner who signed in by OTP post without an email, but not an agent", async () => {
+    const byPhone = (customer) => {
+      verifyIdToken.mockResolvedValue({ uid: customer.firebaseUid, phone_number: "+919876543210" });
+      return request(app).post("/api/customers/listings").set("Authorization", bearer(customer)).send(LISTING);
+    };
+    const owner = await byPhone(await createCustomer({ emailVerified: false }));
+    const agent = await byPhone(await createCustomer({ emailVerified: false, agent: { status: "approved" } }));
+
+    expect(owner.status).toBe(201);
+    expect(await Property.findOne().lean()).toMatchObject({ status: "pending", listedBy: "owner" });
+    expect(agent.status).toBe(403);
+    expect(agent.body.message).toMatch(/verify your email/i);
+  });
+
   it("refuses a suspended agent (403)", async () => {
     const agent = await verifiedCustomer({ agent: { status: "suspended" } });
 

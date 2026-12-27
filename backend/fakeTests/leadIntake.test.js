@@ -85,6 +85,18 @@ beforeEach(() => {
   notifyNewEnquiry.mockReset();
 });
 
+describe("developer request from the mobile app", () => {
+  it("is saved as an app lead, with the same consent rule", async () => {
+    const res = await request(app).post("/api/leads/developer/app").send(DEVELOPER);
+    expect(res.status).toBe(201);
+    expect(createdEnquiry()).toMatchObject({ channel: "app" });
+
+    const refused = await request(app).post("/api/leads/developer/app").send({ ...DEVELOPER, developerContactConsent: false });
+    expect(refused.status).toBe(400);
+    expect(prismaMock.enquiry.create).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("new-enquiry notification", () => {
   it("goes to the owner stored on the listing, not in the response", async () => {
     mongoReturns({ ...PROPERTY, ownerModel: "Customer" });

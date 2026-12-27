@@ -73,7 +73,7 @@ export const createAppCustomerLead = customerLeadFrom("app");
 
 
 //    DEVELOPER LEAD CONTROLLER
-export const createDeveloperLead = async (req, res, next) => {
+const developerLeadFrom = (channel) => async (req, res, next) => {
   try {
     const parsed = developerLeadValidator.safeParse(req.body);
 
@@ -96,7 +96,7 @@ export const createDeveloperLead = async (req, res, next) => {
     } = cleanData;
 
     const result = await ingestEnquiry({
-      channel: "web",
+      channel,
       source,
       category: "developer_partner",
       person: { name: developerFullName, phone: developerPhone, email: developerEmail },
@@ -118,3 +118,6 @@ export const createDeveloperLead = async (req, res, next) => {
     next(error);
   }
 };
+
+export const createDeveloperLead = developerLeadFrom("web");
+export const createAppDeveloperLead = developerLeadFrom("app");

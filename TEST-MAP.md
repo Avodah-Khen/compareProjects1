@@ -93,6 +93,7 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | GET | /api/admin/notifications | routes/adminRoutes.js | protect + isAdmin | admin | query (page) | Notification, User + Customer (names) | no |
 | POST | /api/leads/customer | routes/leadRoutes.js:16 | no (verifyTurnstile, leadLimiter, leadPhoneLimiter) | public | body | Postgres Lead, Enquiry, ZoneArea (leadIngestService.js:65–103) | yes |
 | POST | /api/leads/developer | routes/leadRoutes.js:17 | no (same) | public | body | Postgres Lead, Enquiry | yes |
+| POST | /api/leads/developer/app | routes/leadRoutes.js | no (appDeveloperLeadLimiter 5/h, leadPhoneLimiter; no bot check, the app has none) | public (mobile app) | body | Postgres Lead, Enquiry | yes |
 | POST | /api/password-reset-requests | routes/passwordResetRequestRoutes.js:7 | no (passwordResetRequestLimiter) | public | body | Mongo PasswordResetRequest (controllers/passwordResetRequestController.js:18) | yes |
 | GET | /api/discover/localities | routes/discoverRoutes.js:16 | no (readLimiter) | public | — | Property (aggregate) | no |
 | GET | /api/discover/stages | routes/discoverRoutes.js:20 | no (readLimiter) | public | — | Property (aggregate) | yes |
@@ -159,7 +160,7 @@ role: {
 | `isAdmin` | backend/middleware/isAdmin.js | `role === 'admin'` | adminRoutes.js:14–37 (every route) |
 | `protectCustomer` | backend/middleware/protectCustomer.js | Firebase `verifyIdToken`; Customer found by firebaseUid; `isActive === false` → 403; syncs `emailVerified` | customerRoutes.js:174,224,290; customerActivityRoutes.js:40,103,159; customerListingRoutes.js:27 |
 | `customerListingOwner` | backend/middleware/listingOwner.js | sets `req.listingOwner` (owner or approved agent) from Customer. Never from body. | customerListingRoutes.js:27 |
-| `customerCanPost` | backend/middleware/listingOwner.js | `emailVerified` true; agent not suspended/pending/rejected | customerListingRoutes.js:30,32,33 |
+| `customerCanPost` | backend/middleware/listingOwner.js | `emailVerified` true, or an owner signed in by phone OTP; agent not suspended/pending/rejected | customerListingRoutes.js:30,32,33 |
 | `developerListingOwner` | backend/middleware/listingOwner.js | sets `req.listingOwner` = developer User | propertyRoutes.js:49–53 |
 | `ownerFilter` | backend/middleware/listingOwner.js | Mongo filter `{userId, ownerModel}` (legacy docs without ownerModel match User) | propertyController.js:1028, 1068, 1206, 933 |
 
