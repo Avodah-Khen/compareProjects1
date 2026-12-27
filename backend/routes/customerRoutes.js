@@ -188,6 +188,21 @@ router.post('/firebase-login', customerAuthLimiter, async (req, res) => {
       customer.emailVerified = emailVerified;
     }
 
+    // The email was changed in Settings and confirmed from the new inbox. Only
+    // copied here: Firebase signs the account out everywhere on that change, and
+    // checkRevoked keeps out an older token that still names the old address.
+    const signInEmail = emailVerified && decoded.email?.toLowerCase();
+    if (signInEmail && signInEmail !== customer.customerEmail) {
+      try {
+        await Customer.updateOne({ _id: customer._id }, { $set: { customerEmail: signInEmail } });
+        customer.customerEmail = signInEmail;
+      } catch (err) {
+        // Another record still holds the address: let them in with the old one shown.
+        if (err.code !== 11000) throw err;
+        logger.warn('Changed email already on another customer', { customerId: String(customer._id) });
+      }
+    }
+
     res.json({ customer: customerResponse(customer, decoded.phone_number) });
 
   } catch (err) {
@@ -210,7 +225,7 @@ router.get('/me', customerActionLimiter, protectCustomer, async (req, res) => {
 });
 
 // Name and phone, from the Settings page. The email belongs to the sign-in, so it
-// isn't changed here; nor is the phone of someone who signs in with it.
+// isn't changed here (Firebase does that, then login copies it); nor is the phone of someone who signs in with it.
 router.put('/me', customerActionLimiter, protectCustomer, async (req, res, next) => {
   try {
     const parsed = customerProfileSchema.safeParse(req.body ?? {});

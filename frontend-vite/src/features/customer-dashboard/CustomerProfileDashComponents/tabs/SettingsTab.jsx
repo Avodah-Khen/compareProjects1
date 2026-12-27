@@ -1,12 +1,12 @@
 // src/pages/<CustomerFolder>/CustomerProfilePage/tabs/SettingsTab.jsx
 import { useContext, useState } from "react";
-import { User, Bell, Lock, Save, AlertCircle } from "lucide-react";
+import { User, Bell, Lock, Mail, Save, AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
-import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from "firebase/auth";
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword, verifyBeforeUpdateEmail } from "firebase/auth";
 import { AuthContext } from "../../../../contexts/AuthContext";
 import { CustomerAuth } from "../../../../config/firebase";
 import API from "../../../../api/api";
-import { changePasswordSchema, customerProfileSchema, firstFormError, formErrors } from "../../../../utils/formSchemas";
+import { changeEmailSchema, changePasswordSchema, customerProfileSchema, firstFormError, formErrors } from "../../../../utils/formSchemas";
 import toastError from "../../../../utils/toastError";
 import { CUSTOMER_DEVICES, enablePush, pushErrorText, pushStatus } from "../../../../shared/push/push";
 
@@ -23,6 +23,14 @@ const PASSWORD_ERRORS = {
   "auth/too-many-requests": "Too many attempts. Please wait and try again.",
   "auth/network-request-failed": "Network error. Check your connection and try again.",
 };
+
+const EMAIL_ERRORS = {
+  ...PASSWORD_ERRORS,
+  "auth/email-already-in-use": "That email already has an account.",
+  "auth/invalid-email": "Enter a valid email address.",
+};
+
+const NO_EMAIL_CHANGE = { newEmail: "", password: "" };
 
 const ALERT_STATUS = {
   on: "Alerts are on in this browser. To stop them, block notifications for this site in your browser's settings.",
@@ -56,6 +64,47 @@ const SettingsTab = ({ initialSection = "account" }) => {
   });
 
   const [savingPassword, setSavingPassword] = useState(false);
+
+  const [emailForm, setEmailForm] = useState(NO_EMAIL_CHANGE);
+  const [emailErrors, setEmailErrors] = useState({});
+  const [sendingEmail, setSendingEmail] = useState(false);
+  const [linkSentTo, setLinkSentTo] = useState("");
+  const signInEmail = CustomerAuth.currentUser?.email;
+
+  const setEmailField = (key) => (e) => {
+    setEmailForm((form) => ({ ...form, [key]: e.target.value }));
+    setEmailErrors((all) => ({ ...all, [key]: undefined }));
+  };
+
+  // The email only changes when the link in the new inbox is opened. Firebase then
+  // signs them out, and our record follows at the next login.
+  const handleEmailChange = async (e) => {
+    e.preventDefault();
+    const user = CustomerAuth.currentUser;
+    const problems = formErrors(changeEmailSchema(user?.email), emailForm);
+    setEmailErrors(problems);
+    if (Object.keys(problems).length) {
+      toast.error(Object.values(problems)[0]);
+      return;
+    }
+    if (!user?.email) {
+      toast.error("Please log in again to change your email.");
+      return;
+    }
+
+    const newEmail = emailForm.newEmail.trim();
+    setSendingEmail(true);
+    try {
+      await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, emailForm.password));
+      await verifyBeforeUpdateEmail(user, newEmail);
+      setLinkSentTo(newEmail);
+      setEmailForm(NO_EMAIL_CHANGE);
+    } catch (err) {
+      toast.error(EMAIL_ERRORS[err.code] || "Couldn't send the link. Please try again.");
+    } finally {
+      setSendingEmail(false);
+    }
+  };
 
   const setAccountField = (key) => (e) => {
     setAccountForm((form) => ({ ...form, [key]: e.target.value }));
@@ -179,8 +228,11 @@ const SettingsTab = ({ initialSection = "account" }) => {
                   />
                   <span id="settings-email-hint" className="field-hint">
                     <AlertCircle size={12} aria-hidden="true" />
-                    {currentUser?.customerEmail ? "You sign in with this email. Contact support to change it." : "No email added yet."}
+                    {currentUser?.customerEmail ? "You sign in with this email." : "No email added yet."}
                   </span>
+                  {signInEmail && (
+                    <button type="button" className="settings-link" onClick={() => setSettingsTab("security")}>Change email</button>
+                  )}
                 </div>
                 <div className="form-field">
                   <label htmlFor="settings-phone">Phone Number</label>
@@ -236,6 +288,57 @@ const SettingsTab = ({ initialSection = "account" }) => {
       case "security":
         return (
           <div className="settings-body">
+            {signInEmail && (
+              <>
+                <form onSubmit={handleEmailChange} noValidate>
+                  <div className="settings-section">
+                    <h4>Change Email</h4>
+                    <p>You sign in with {signInEmail}. We&apos;ll send a link to the new address, and your email changes when you open it.</p>
+                    <div className="form-row form-col">
+                      <div className="form-field">
+                        <label htmlFor="settings-new-email">New Email</label>
+                        <input
+                          id="settings-new-email"
+                          type="email"
+                          autoComplete="email"
+                          maxLength={254}
+                          value={emailForm.newEmail}
+                          onChange={setEmailField("newEmail")}
+                          placeholder="you@example.com"
+                          aria-invalid={Boolean(emailErrors.newEmail)}
+                          aria-describedby={emailErrors.newEmail ? "settings-new-email-error" : undefined}
+                        />
+                        {emailErrors.newEmail && <span id="settings-new-email-error" className="field-hint field-hint--error">{emailErrors.newEmail}</span>}
+                      </div>
+                      <div className="form-field">
+                        <label htmlFor="settings-email-password">Your Password</label>
+                        <input
+                          id="settings-email-password"
+                          type="password"
+                          autoComplete="current-password"
+                          value={emailForm.password}
+                          onChange={setEmailField("password")}
+                          placeholder="Enter current password"
+                          aria-invalid={Boolean(emailErrors.password)}
+                          aria-describedby={emailErrors.password ? "settings-email-password-error" : undefined}
+                        />
+                        {emailErrors.password && <span id="settings-email-password-error" className="field-hint field-hint--error">{emailErrors.password}</span>}
+                      </div>
+                    </div>
+                    <p role="status">
+                      {linkSentTo && `Link sent to ${linkSentTo}. Open it, then log in again with that email. Nothing there? Check spam, or that address may already have an account.`}
+                    </p>
+                  </div>
+                  <div className="settings-actions">
+                    <button type="submit" className="btn-primary" disabled={sendingEmail}>
+                      <Mail size={15} aria-hidden="true" />
+                      {sendingEmail ? "Sending…" : "Send Link"}
+                    </button>
+                  </div>
+                </form>
+                <div className="settings-divider" />
+              </>
+            )}
             <div className="settings-section">
               <h4>Change Password</h4>
               <p>Use a strong password with at least 8 characters.</p>

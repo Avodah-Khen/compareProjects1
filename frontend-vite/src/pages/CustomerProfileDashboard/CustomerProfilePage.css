@@ -1399,6 +1399,19 @@
 .settings-panel .form-field input[aria-invalid="true"] { border-color: var(--color-error-text); }
 .settings-panel .field-hint--error { color: var(--color-error-text); }
 
+.settings-link {
+  align-self: flex-start;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-sm);
+  color: var(--color-primary);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .danger-zone h4.danger-title { color: var(--color-error-text); }
 
 /* =====================================================
