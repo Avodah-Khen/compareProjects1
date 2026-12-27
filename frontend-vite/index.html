@@ -9,9 +9,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600&family=Onest:wght@500;600;700&display=swap" />
+    <!-- Logo while #root is still empty (script downloading, login check), instead of a white screen -->
+    <link rel="preload" as="image" href="/compare-logo-mark.webp" />
+    <style>
+      .boot-logo { display: none; }
+      #root:empty + .boot-logo { position: fixed; inset: 0; margin: auto; display: block; }
+    </style>
   </head>
   <body>
     <div id="root"></div>
+    <img class="boot-logo" src="/compare-logo-mark.webp" alt="Loading CompareProjects" width="96" height="96" />
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

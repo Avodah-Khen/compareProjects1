@@ -336,7 +336,7 @@ describe("AuthProvider", () => {
   // LOADING / PROFILE SYNC
   // ----------------------------------------------
 
-  it("keeps children blocked during the initial backend profile fetch", async () => {
+  it("shows children, marked as loading, during the initial backend profile fetch", async () => {
     const firebaseUser = {
       getIdToken: vi.fn().mockResolvedValue("token"),
     };
@@ -358,8 +358,8 @@ describe("AuthProvider", () => {
     });
 
     expect(
-      screen.queryByTestId("user")
-    ).not.toBeInTheDocument();
+      screen.getByTestId("loading")
+    ).toHaveTextContent("true");
 
     await waitFor(() => {
       expect(API.get).toHaveBeenCalledWith(

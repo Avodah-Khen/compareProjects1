@@ -15,7 +15,12 @@ export const AuthContext = createContext();
 export function AuthProvider({ children }) {
   const queryClient = useQueryClient();
   const [currentUser, setCurrentUser] = useState(null);
+  // True until the first check is over, profile included. Pages show before that
+  // (see firebaseReady), so don't treat "no currentUser" as signed out while it's true.
   const [loading, setLoading] = useState(true);
+  // Firebase has answered. Pages wait only for this, never for our server, which
+  // can take a minute to wake up.
+  const [firebaseReady, setFirebaseReady] = useState(false);
   const [syncingProfile, setSyncingProfile] = useState(false);
   // Signed in with Firebase, but our server couldn't return the profile (cold
   // start, network). Lets the profile page offer "Try again" instead of a blank.
@@ -35,6 +40,8 @@ export function AuthProvider({ children }) {
         // Every auth event gets a unique request ID.
         // Any older async operation becomes stale.
         const requestId = ++authRequestIdRef.current;
+
+        if (mountedRef.current) setFirebaseReady(true);
 
         if (!firebaseUser) {
           if (!mountedRef.current) return;
@@ -121,6 +128,7 @@ export function AuthProvider({ children }) {
     // Invalidate any in-flight profile request before logout.
     authRequestIdRef.current += 1;
 
+    setLoading(false);
     setSyncingProfile(false);
     setProfileError(false);
     setCurrentUser(null);
@@ -200,6 +208,8 @@ export function AuthProvider({ children }) {
         requestId === authRequestIdRef.current
       ) {
         setSyncingProfile(false);
+        // This call may have replaced the first check, which then never ends it
+        setLoading(false);
       }
     }
   };
@@ -217,7 +227,7 @@ export function AuthProvider({ children }) {
         updateProfile: (customer) => setCurrentUser((prev) => (prev?._id === customer._id ? customer : prev)),
       }}
     >
-      {!loading && children}
+      {firebaseReady && children}
     </AuthContext.Provider>
   );
 }
