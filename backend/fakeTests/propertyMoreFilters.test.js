@@ -64,6 +64,14 @@ describe("GET /api/properties — posted by, 1 RK and move-in date", () => {
     expect(await titles(query)).toEqual(expected);
   });
 
+  it("finds an amenity saved under facilities, or in the form's own spelling", async () => {
+    await createProperty({ status: "approved", listingType: "sale", title: "Backup", facilities: ["Power Backup"] });
+    await createProperty({ status: "approved", listingType: "sale", title: "Club", amenities: ["Club House"] });
+
+    expect(await titles("amenities=Power%20Backup")).toEqual(["Backup"]);
+    expect(await titles("amenities=Clubhouse")).toEqual(["Club"]);
+  });
+
   it("never takes an old plot saved with 0 bedrooms for a 1 RK", async () => {
     await createProperty({ status: "approved", listingType: "sale", title: "Old plot", propertyType: "Plot", bhk: 0 });
     invalidatePropertyCaches();

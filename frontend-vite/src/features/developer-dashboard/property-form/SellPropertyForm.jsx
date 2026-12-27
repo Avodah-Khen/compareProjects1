@@ -59,7 +59,7 @@ const SellPropertyForm = ({
   // The map allowance is per form opened, not per tab: a lister posting several
   // listings in one visit must not lose the map (runs once, before the sections render).
   useState(resetMapsBudget);
-  const { sections, showDeveloperFields, chooseListingType, requiredFields } = formRoleConfig(role);
+  const { sections, showDeveloperFields, chooseListingType, requiredFields, floorsInDetails } = formRoleConfig(role);
   const unitsRequired = requiredFields.includes("unitsAvailable");
   // Owner/agent listings hide the exact spot unless the poster opts in
   const offersExactLocation = role !== LISTED_BY.DEVELOPER;
@@ -276,7 +276,7 @@ const SellPropertyForm = ({
         />
       );
       case "pricing":   return <PricingSection />;
-      case "details":   return <PropertyDetailsSection />;
+      case "details":   return <PropertyDetailsSection showFloors={floorsInDetails} />;
       case "building":  return <BuildingSection unitsRequired={unitsRequired} />;
       case "rera":      return <ReraSection />;
       case "amenities": return <PropertyAmenitiesSection />;

@@ -40,6 +40,7 @@ const LABELS = {
   phase: "Phase",
   tower: "Tower",
   unitsAvailable: "Units available",
+  buildingGrade: "Building grade",
   amenities: "Amenities",
   facilities: "Facilities",
   security: "Security",

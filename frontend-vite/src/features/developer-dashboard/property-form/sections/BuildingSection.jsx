@@ -6,6 +6,7 @@ import React from "react";
 import { useFormContext } from "react-hook-form";
 import { TEXT_LIMITS as MAX } from "../../../../constants/listingRules";
 import { useTypeFields } from "../hooks/useTypeFields";
+import FloorFields from "./FloorFields";
 
 // unitsRequired: developers must give units available; agents may (roleConfig.js)
 const BuildingSection = ({ unitsRequired = true }) => {
@@ -21,42 +22,7 @@ const BuildingSection = ({ unitsRequired = true }) => {
         Building Details
       </h3>
 
-      {!(skips("totalFloors") && skips("floor")) && (
-      <div className="form-row">
-        {!skips("totalFloors") && (
-        <div className="form-col">
-          <label htmlFor="totalFloors">Total Floors in Building</label>
-          <input
-            id="totalFloors"
-            {...register("totalFloors")}
-            type="number"
-            min="1"
-            placeholder="e.g. 25"
-            inputMode="numeric"
-          />
-          {errors.totalFloors && (
-            <span className="field-error" role="alert">{errors.totalFloors.message}</span>
-          )}
-        </div>
-        )}
-
-        {!skips("floor") && (
-        <div className="form-col">
-          <label htmlFor="floor">Unit Floor</label>
-          <input
-            id="floor"
-            {...register("floor")}
-            type="text"
-            placeholder="e.g. 12, Ground or B1"
-            aria-invalid={errors.floor ? "true" : undefined}
-          />
-          {errors.floor && (
-            <span className="field-error" role="alert">{errors.floor.message}</span>
-          )}
-        </div>
-        )}
-      </div>
-      )}
+      <FloorFields />
 
       <div className="form-row">
         {!skips("wing") && (

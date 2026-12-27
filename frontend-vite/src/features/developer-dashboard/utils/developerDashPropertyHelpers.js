@@ -56,6 +56,7 @@ export const initialFormData = {
   phase:            "",
   tower:            "",
   unitsAvailable:   "",
+  buildingGrade:    "",
   amenities:        [],
   facilities:       [],
   security:         [],

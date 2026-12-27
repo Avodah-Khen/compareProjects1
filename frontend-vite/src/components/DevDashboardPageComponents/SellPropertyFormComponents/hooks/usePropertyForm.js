@@ -10,6 +10,7 @@ import { mediaPayload, videoUrlFrom } from "../../../../features/listings/media/
 import { listingTitleFor } from "../../../../features/listings/listingTitle";
 import { INDIA_BOUNDS, LISTING_TYPES } from "../../../../constants/listingRules";
 import { parseFloor, floorText } from "../../../../features/listings/floor";
+import { keptFeatures } from "../../../../features/listings/featureGroups";
 
 // Count fields are stored as numbers but the radio pills are strings with a
 // "+" bucket at the top, so in edit mode 3 → "3" and 6 → "5+".
@@ -249,6 +250,10 @@ export const usePropertyForm = ({
         bhk:       countFor("bhk", data.bhk),
         bathrooms: countFor("bathrooms", data.bathrooms),
         balconies: countFor("balconies", data.balconies),
+
+        // ── Extra amenities of another property type are dropped ────
+        amenities:  keptFeatures("amenities", data, formDataRef.current ?? {}),
+        facilities: keptFeatures("facilities", data, formDataRef.current ?? {}),
 
         // ── Floor: typed as text, stored as a number (B1 = -1) ──────
         floor: parseFloor(data.floor),

@@ -18,7 +18,7 @@ import { toPlainText } from "../utils/sanitizeInput.js";
 import { PHOTO_CATEGORIES } from "../constants/media.js";
 import {
   TEXT_LIMITS, TEXT_MINIMUMS, PINCODE_PATTERN, REQUIRED_FIELDS, INDIA_BOUNDS, FLOOR_RANGE,
-  PRICE_RANGE, RENT_RANGE, EMI_RANGE, SQFT_PER_UNIT, AREA_SQFT_RANGE, AREA_TYPES, ROOM_COUNT_MAX, MOVE_IN_MAX_DAYS,
+  PRICE_RANGE, RENT_RANGE, EMI_RANGE, SQFT_PER_UNIT, AREA_SQFT_RANGE, AREA_TYPES, BUILDING_GRADES, ROOM_COUNT_MAX, MOVE_IN_MAX_DAYS,
   FIELDS_NOT_FOR_TYPE, FURNISHING_REQUIRED_TYPES, LISTING_TYPES,
 } from "../constants/listingRules.js";
 import { LISTED_BY } from "../constants/roles.js";
@@ -244,6 +244,7 @@ export const propertyInputSchema = z.object({
   // Short text ("A", "T2"); a number from an older client is kept as text (FORM-18)
   tower: z.preprocess((v) => (typeof v === "number" ? String(v) : v), limited("tower")),
   unitsAvailable: atLeastOne,
+  buildingGrade: optional(z.enum(BUILDING_GRADES)),
   amenities: stringList(100, 100),
   facilities: stringList(100, 100),
   security: stringList(100, 100),

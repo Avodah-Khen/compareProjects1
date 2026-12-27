@@ -65,10 +65,13 @@ export const EMI_RANGE = Object.freeze({ lowest: 1, highest: 10000000 });
 
 // Square feet in one of each area unit (FORM-07). Whatever the unit, an area
 // must come to between 10 sq ft and 1 crore sq ft.
-export const SQFT_PER_UNIT = Object.freeze({ sqft: 1, sqmts: 10.764, guntas: 1089, acres: 43560, hectares: 107639 });
+export const SQFT_PER_UNIT = Object.freeze({ sqft: 1, sqyd: 9, sqmts: 10.764, guntas: 1089, acres: 43560, hectares: 107639 });
 export const AREA_SQFT_RANGE = Object.freeze({ lowest: 10, highest: 10000000 });
 // What the area measures. Optional: imported listings don't say.
 export const AREA_TYPES = Object.freeze(["carpet", "built_up", "super_built_up", "plot"]);
+
+// Grade of a commercial building. Optional.
+export const BUILDING_GRADES = Object.freeze(["Grade A+", "Grade A", "Grade B", "Grade C"]);
 
 // Most bedrooms, bathrooms or balconies a listing can have.
 export const ROOM_COUNT_MAX = 20;
@@ -80,13 +83,13 @@ export const MOVE_IN_MAX_DAYS = 730;
 // and the API ignores them. A plot has no bedrooms or floors; a villa is the
 // whole building, so it has no unit floor, tower or wing.
 const LAND_SKIPS = Object.freeze([
-  "bhk", "bathrooms", "balconies", "furnishing", "ageOfProperty", "totalFloors", "floor", "tower", "wing",
+  "bhk", "bathrooms", "balconies", "furnishing", "ageOfProperty", "totalFloors", "floor", "tower", "wing", "buildingGrade",
 ]);
 const INDUSTRIAL_SKIPS = Object.freeze(["bhk", "balconies", "furnishing"]);
 const WORKSPACE_SKIPS = Object.freeze(["bhk", "balconies"]);
 export const FIELDS_NOT_FOR_TYPE = Object.freeze({
-  "Flats/Apartments": Object.freeze([]),
-  Villa: Object.freeze(["floor", "tower", "wing"]),
+  "Flats/Apartments": Object.freeze(["buildingGrade"]),
+  Villa: Object.freeze(["floor", "tower", "wing", "buildingGrade"]),
   Plot: LAND_SKIPS,
   "Commercial Land": LAND_SKIPS,
   "Shop/Showroom": WORKSPACE_SKIPS,

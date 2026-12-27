@@ -9,6 +9,8 @@
 //                       owners and agents aren't asked for them.
 //   chooseListingType   For sale / For rent choice. Developers always sell
 //                       (LISTING_TYPES_FOR in constants/listingRules.js).
+//   floorsInDetails     ask for floors and possession in Property details, for
+//                       a form without the Building and RERA sections
 //
 // The matching validation rules live in propertySchema.js (propertySchemas).
 import { LISTED_BY } from "../../../constants/roles";
@@ -16,6 +18,7 @@ import { SECTIONS } from "./sectionConfig";
 import { REQUIRED_FIELDS } from "../utils/developerDashPropertyHelpers";
 
 const sectionsWithout = (...ids) => SECTIONS.filter((s) => !ids.includes(s.id));
+const OWNER_DETAILS = ["totalFloors", "floor", "possessionStatus"];
 const requiredWithout = (...fields) => REQUIRED_FIELDS.filter((f) => !fields.includes(f));
 
 export const FORM_ROLES = Object.freeze({
@@ -32,9 +35,13 @@ export const FORM_ROLES = Object.freeze({
     showDeveloperFields: false,
     chooseListingType: true,
   }),
-  // Owners sell or rent out one home: no RERA/possession or Building section.
+  // Owners sell or rent out one home: no RERA or Building section. Property
+  // details asks them for the floors and possession instead (all optional).
   [LISTED_BY.OWNER]: Object.freeze({
-    sections: sectionsWithout("building", "rera"),
+    sections: sectionsWithout("building", "rera").map((s) =>
+      s.id === "details" ? { ...s, fields: [...s.fields, ...OWNER_DETAILS] } : s
+    ),
+    floorsInDetails: true,
     requiredFields: [...requiredWithout("developerName", "unitsAvailable", "possessionStatus"), "listingType"],
     showDeveloperFields: false,
     chooseListingType: true,

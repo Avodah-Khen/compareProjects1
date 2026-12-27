@@ -105,6 +105,7 @@ function PropertyPage() {
       { label: 'Facing',          value: property.facing },
       { label: 'Balconies',       value: property.balconies },
       { label: 'Wing',            value: property.wing },
+      { label: 'Building Grade',  value: property.buildingGrade },
     ].filter(({ value }) => value != null && value !== '');
   }, [property]);
 

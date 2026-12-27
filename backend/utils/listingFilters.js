@@ -32,7 +32,7 @@ const moveInClause = (choice) => {
 };
 
 // Imported listings also use these unit names.
-export const AREA_UNIT_SQFT = Object.freeze({ ...SQFT_PER_UNIT, sqm: 10.764, sqyd: 9, sqyard: 9 });
+export const AREA_UNIT_SQFT = Object.freeze({ ...SQFT_PER_UNIT, sqm: 10.764, sqyard: 9 });
 
 // Only plain strings: ?key[$ne]=x arrives as an object and is dropped here.
 const strings = (value) =>
