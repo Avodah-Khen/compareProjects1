@@ -15,7 +15,9 @@ export const posterRoleOf = (customer) =>
 // them. Viewing and deleting your own listings is always allowed, so only the
 // Post tab uses this.
 export const getPostingGate = (customer) => {
-  if (!customer?.emailVerified) {
+  // An owner whose number was proven by OTP (in the app) needs no email.
+  const isOwner = (customer?.agent?.status ?? AGENT_STATUS.NONE) === AGENT_STATUS.NONE;
+  if (!customer?.emailVerified && !(isOwner && customer?.phoneVerified)) {
     return {
       title: "Verify your email to post",
       text: "We need a verified email address before a listing can be submitted. Check your inbox for the verification link.",

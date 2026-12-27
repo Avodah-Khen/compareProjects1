@@ -39,7 +39,7 @@ const { default: Customer } = await import("../models/Customer.js");
 
 // The customer object GET /me returns (API_CONTRACT.md). Signup and login must
 // return exactly this shape too (decision 4).
-const ME_KEYS = ["_id", "agent", "createdAt", "customerEmail", "customerName", "customerPhone", "emailVerified", "isActive"];
+const ME_KEYS = ["_id", "agent", "createdAt", "customerEmail", "customerName", "customerPhone", "emailVerified", "isActive", "phoneVerified"];
 const ME_AGENT_KEYS = ["agencyName", "rejectionReason", "reraAgentId", "status"];
 
 // JSON drops undefined fields (no phone -> no customerPhone key), so check

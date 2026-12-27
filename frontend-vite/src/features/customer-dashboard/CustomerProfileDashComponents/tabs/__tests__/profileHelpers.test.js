@@ -57,6 +57,12 @@ describe("ownerSteps", () => {
     ]);
   });
 
+  it("lets an owner with a proven number post before the email is verified", () => {
+    const steps = ownerSteps({ emailVerified: false, phoneVerified: true }, { listingsEnabled: true, listingCount: 0 });
+    expect(states(steps)).toEqual(["done", "action", "action"]);
+    expect(steps[1].detail).toMatch(/optional/i);
+  });
+
   it("marks posting done once there is a listing", () => {
     const steps = ownerSteps({ emailVerified: true }, { listingsEnabled: true, listingCount: 2 });
     expect(states(steps)).toEqual(["done", "done", "done"]);

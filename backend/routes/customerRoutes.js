@@ -30,12 +30,14 @@ const isFirebaseAuthError = (err) =>
 // The one customer shape signup, login and GET /me return (API_CONTRACT.md).
 // Whitelisted so internal fields (firebaseUid, shortlists, agent.reviewedBy)
 // never reach the client.
-const customerResponse = (c) => ({
+// `signInPhone`: the number Firebase proved by OTP, if any.
+const customerResponse = (c, signInPhone) => ({
   _id: c._id,
   customerName: c.customerName,
   customerEmail: c.customerEmail,
   customerPhone: c.customerPhone,
   emailVerified: c.emailVerified,
+  phoneVerified: Boolean(signInPhone),
   createdAt: c.createdAt,
   isActive: c.isActive !== false,
   agent: {
@@ -127,7 +129,7 @@ router.post('/firebase-signup', customerAuthLimiter, async (req, res) => {
       });
     }
 
-    res.status(200).json({ customer: customerResponse(customer) });
+    res.status(200).json({ customer: customerResponse(customer, decoded.phone_number) });
 
   } catch (err) {
     logger.error('firebase-signup error', safeErrorMeta(err));
@@ -186,7 +188,7 @@ router.post('/firebase-login', customerAuthLimiter, async (req, res) => {
       customer.emailVerified = emailVerified;
     }
 
-    res.json({ customer: customerResponse(customer) });
+    res.json({ customer: customerResponse(customer, decoded.phone_number) });
 
   } catch (err) {
     logger.error('firebase-login error', safeErrorMeta(err));
@@ -200,7 +202,7 @@ router.post('/firebase-login', customerAuthLimiter, async (req, res) => {
 // ─── ME (protected) ──────────────────────────────────────────
 router.get('/me', customerActionLimiter, protectCustomer, async (req, res) => {
   try {
-    res.json({ success: true, customer: customerResponse(req.customer) });
+    res.json({ success: true, customer: customerResponse(req.customer, req.signInPhone) });
   } catch (err) {
     logger.error('Customer /me error', safeErrorMeta(err));
     res.status(500).json({ message: 'Server error' });
@@ -228,7 +230,7 @@ router.put('/me', customerActionLimiter, protectCustomer, async (req, res, next)
       { $set: { customerName, ...(customerPhone && { customerPhone }) } },
       { new: true, runValidators: true }
     );
-    res.json({ success: true, customer: customerResponse(customer) });
+    res.json({ success: true, customer: customerResponse(customer, req.signInPhone) });
   } catch (err) {
     next(err);
   }

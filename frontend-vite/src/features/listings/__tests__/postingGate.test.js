@@ -33,6 +33,12 @@ describe("getPostingGate", () => {
     expect(gate.title).toMatch(/verify your email/i);
   });
 
+  it("needs no email from an owner with a proven number, but does from an agent", () => {
+    const byPhone = { emailVerified: false, phoneVerified: true };
+    expect(getPostingGate(customer(AGENT_STATUS.NONE, byPhone))).toBeNull();
+    expect(getPostingGate(customer(AGENT_STATUS.PENDING, byPhone)).title).toMatch(/verify your email/i);
+  });
+
   it("blocks no account at all", () => {
     expect(getPostingGate(null).title).toMatch(/verify your email/i);
   });

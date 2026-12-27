@@ -88,11 +88,11 @@ export const ownerSteps = (user, { listingsEnabled, listingCount }) => {
       id: "email",
       state: verified ? "done" : "action",
       title: verified ? "Email verified" : "Verify your email",
-      detail: verified ? null : "You need a verified email to post a property.",
+      detail: verified ? null : user?.phoneVerified ? "Optional. It keeps your account secure." : "You need a verified email to post a property.",
     },
     {
       id: "post",
-      state: posted ? "done" : listingsEnabled && verified ? "action" : "todo",
+      state: posted ? "done" : listingsEnabled && (verified || user?.phoneVerified) ? "action" : "todo",
       title: posted ? "Property posted" : "Post your first property",
       detail: posted
         ? `${listingCount} listing${listingCount === 1 ? "" : "s"} so far`

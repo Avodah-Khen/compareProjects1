@@ -229,7 +229,7 @@ const ProfileTab = ({ onNavigateTab, shortlistCount, compareCount }) => {
   } else if (!verified) {
     banner = {
       title: "Email not verified",
-      text: isAgent ? "Verify your email to keep your account secure." : "Verify your email so you can post a property.",
+      text: isAgent || currentUser?.phoneVerified ? "Verify your email to keep your account secure." : "Verify your email so you can post a property.",
     };
   }
 

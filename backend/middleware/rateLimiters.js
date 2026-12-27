@@ -262,6 +262,19 @@ export const leadLimiter = rateLimit({
 });
 
 // ---------------------------------------------------------------------------
+// Developer account request from the mobile app  —  5 req / 60 min per IP
+// ---------------------------------------------------------------------------
+// The app can't show the Turnstile check and these people have no login yet, so
+// this limit is much tighter than leadLimiter.
+// Applied to: POST /api/leads/developer/app
+export const appDeveloperLeadLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: 60 * 60_000,
+  max: 5,
+  message: { success: false, message: 'Too many requests — please try again later.' },
+});
+
+// ---------------------------------------------------------------------------
 // Public lead forms  —  10 accepted req / 24 h per phone number
 // ---------------------------------------------------------------------------
 // Caps one number however many IPs or emails a spammer rotates through, and

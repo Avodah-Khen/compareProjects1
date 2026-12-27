@@ -48,12 +48,15 @@ export const customerListingOwner = (req, res, next) => {
 // Extra gate for customer create/update only — viewing and deleting your own
 // listings always stays allowed.
 export const customerCanPost = (req, res, next) => {
-  if (!req.customer.emailVerified) {
+  const agentStatus = req.customer.agent?.status;
+  // One proven way to reach the poster: a verified email, or for an owner the
+  // number they sign in with by OTP. Agents always need the email.
+  const isOwner = (agentStatus ?? AGENT_STATUS.NONE) === AGENT_STATUS.NONE;
+  if (!req.customer.emailVerified && !(isOwner && req.signInPhone)) {
     return res.status(403).json({
       message: 'Please verify your email address before posting a property.',
     });
   }
-  const agentStatus = req.customer.agent?.status;
   if (agentStatus === AGENT_STATUS.SUSPENDED) {
     return res.status(403).json({
       message: 'Your agent account has been suspended. Contact support.',

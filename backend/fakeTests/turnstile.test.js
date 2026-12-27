@@ -10,6 +10,7 @@ import request from "supertest";
 const controllerMock = vi.hoisted(() => ({
   createCustomerLead: vi.fn((req, res) => res.status(201).json({ success: true })),
   createDeveloperLead: vi.fn((req, res) => res.status(201).json({ success: true })),
+  createAppDeveloperLead: (req, res) => res.sendStatus(201),
 }));
 vi.mock("../controllers/leadController.js", () => controllerMock);
 
