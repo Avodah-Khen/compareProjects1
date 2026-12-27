@@ -56,6 +56,7 @@ export const BHK_OPTIONS = ["0", "1", "2", "3", "4", "5+"].map((value) => ({ val
 // Area unit options (for dropdowns like in PricingSection)
 export const AREA_UNITS = [
   { value: "sqft", label: "Square Feet" },
+  { value: "sqyd", label: "Square Yards" },
   { value: "sqmts", label: "Square Meters" },
   { value: "guntas", label: "Guntas" },
   { value: "hectares", label: "Hectares" },
@@ -67,6 +68,7 @@ export const AREA_UNIT_KEYS = ["sqft", "sqmts", "guntas", "hectares", "acres"];
 
 export const AREA_UNIT_LABELS = {
   sqft: "Sq.ft",
+  sqyd: "Sq.yd",
   sqmts: "Sq.m",
   guntas: "Guntas",
   hectares: "Hectares",

@@ -526,7 +526,7 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
     if (values.length) query.floorLabel = { $in: values };
   }
 
-  // ── Amenities (cross-field OR across amenities + security) ──
+  // ── Amenities (cross-field OR across amenities + facilities + security) ──
   if (req.query.amenities) {
     const values = toArray(req.query.amenities).filter(Boolean).flatMap(amenitySpellings);
     if (values.length) {
@@ -534,6 +534,7 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
       query.$and.push({
         $or: [
           { amenities: { $in: values } },
+          { facilities: { $in: values } },
           { security:  { $in: values } },
         ],
       });

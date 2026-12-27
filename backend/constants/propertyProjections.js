@@ -54,7 +54,7 @@ export const PUBLIC_LIST_FIELDS = [
 // GET /api/properties/:id — the property page.
 export const PUBLIC_DETAIL_FIELDS = [
   PUBLIC_LIST_FIELDS,
-  'long_description sub_locality listingType',
+  'long_description sub_locality listingType buildingGrade',
   'floorPlans mediaFiles virtualTours brochure reraQR',
 ].join(' ');
 

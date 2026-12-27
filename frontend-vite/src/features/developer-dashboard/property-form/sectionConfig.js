@@ -36,7 +36,7 @@ export const SECTIONS = [
     title: "Property details",
     next: "property details",
     description: "Bedrooms, bathrooms, furnishing and facing.",
-    fields: ["bhk", "bathrooms", "balconies", "facing", "parkings", "furnishing", "ageOfProperty"],
+    fields: ["bhk", "bathrooms", "balconies", "facing", "parkings", "furnishing", "ageOfProperty", "buildingGrade"],
   },
   {
     id: "building",

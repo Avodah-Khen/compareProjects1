@@ -165,6 +165,39 @@ describe("form roles", () => {
       expect(onSubmit.mock.calls[0][0].title).toBe("2 BHK flat in Andheri West");
     });
 
+    it("can give the floors and possession in Property details", async () => {
+      const onSubmit = vi.fn();
+      renderForm({ role: LISTED_BY.OWNER, formData: OWNER_LISTING, editingId: "p1", onSubmit });
+
+      fireEvent.click(collapsedRow(/Property details/));
+      fireEvent.change(await screen.findByLabelText(/Total Floors/), { target: { value: "12" } });
+      fireEvent.change(screen.getByLabelText(/Unit Floor/), { target: { value: "5" } });
+      fireEvent.change(screen.getByLabelText(/Possession status/), { target: { value: "Ready to Move" } });
+      tickConsent();
+      const update = publishButton("Update listing");
+      await waitFor(() => expect(update).toBeEnabled());
+      update.click();
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1));
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({ totalFloors: 12, floor: 5, possessionStatus: "Ready to Move" });
+    });
+
+    it("offers more amenities for the property type, and a grade only for a commercial building", async () => {
+      const { unmount } = renderForm({ role: LISTED_BY.OWNER, formData: { ...OWNER_LISTING, amenities: ["Lift"] }, editingId: "p1" });
+      fireEvent.click(collapsedRow(/Amenities/));
+      expect(await screen.findByText("1 selected")).toBeInTheDocument();
+      expect(screen.getByLabelText("Modular Kitchen")).toBeInTheDocument();
+      expect(screen.queryByLabelText("Loading Dock")).not.toBeInTheDocument();
+      fireEvent.click(collapsedRow(/Property details/));
+      expect(await screen.findByText(/Age of Property/)).toBeInTheDocument();
+      expect(screen.queryByText(/Building grade/)).not.toBeInTheDocument();
+      unmount();
+
+      renderForm({ role: LISTED_BY.OWNER, formData: { ...OWNER_LISTING, propertyType: "Office Space" }, editingId: "p1" });
+      fireEvent.click(collapsedRow(/Property details/));
+      expect(await screen.findByText(/Building grade/)).toBeInTheDocument();
+    });
+
     it("must choose sale or rent before publishing", async () => {
       renderForm({ role: LISTED_BY.OWNER, formData: { ...OWNER_LISTING, listingType: "" }, editingId: "p1" });
 

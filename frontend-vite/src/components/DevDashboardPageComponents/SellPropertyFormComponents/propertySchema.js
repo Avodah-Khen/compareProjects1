@@ -152,6 +152,9 @@ const baseShape = {
         .min(1, "Enter at least 1 unit")
     ),
  
+    // Commercial buildings only (FIELDS_NOT_FOR_TYPE)
+    buildingGrade:  z.string().optional(),
+
     // ── RERA ──────────────────────────────────────────────────────
     reraApproved: z.boolean().optional().default(false),
     reraNumber:   z.string().max(MAX.reraNumber).optional().or(z.literal("")),
@@ -221,7 +224,7 @@ const ROLE_OVERRIDES = {
     unitsAvailable: optionalUnits,
     listingType: chosenListingType(LISTED_BY.AGENT),
   },
-  // Owners have no RERA/possession or Building section.
+  // Owners have no RERA or Building section; possession is optional for them.
   [LISTED_BY.OWNER]: {
     developerName: optionalDeveloperName,
     unitsAvailable: optionalUnits,
@@ -326,6 +329,7 @@ export const defaultPropertyValues = {
   phase:            "",
   tower:            "",
   unitsAvailable:   "",
+  buildingGrade:    "",
   reraApproved:     false,
   reraNumber:       "",
   reraDate:         null,

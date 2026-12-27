@@ -5,7 +5,7 @@ import slugify from 'slugify';
 import { buildProjectKey } from '../utils/projectKey.js';
 import { LISTED_BY, LISTING_STATUS, OWNER_MODEL, RECORD_SOURCE } from '../constants/roles.js';
 import { PHOTO_CATEGORIES } from '../constants/media.js';
-import { SQFT_PER_UNIT, AREA_TYPES } from '../constants/listingRules.js';
+import { SQFT_PER_UNIT, AREA_TYPES, BUILDING_GRADES } from '../constants/listingRules.js';
 
 const propertySchema = new mongoose.Schema({
 
@@ -250,6 +250,7 @@ geo: {
   // saved (FORM-18); older listings' numbers are read back as text ("3").
   tower: { type: String, trim: true },
   unitsAvailable : { type: Number },
+  buildingGrade: { type: String, enum: BUILDING_GRADES }, // commercial buildings only
   
   amenities: { type: [String] ,default: []},
   facilities: { type: [String], default: [] },

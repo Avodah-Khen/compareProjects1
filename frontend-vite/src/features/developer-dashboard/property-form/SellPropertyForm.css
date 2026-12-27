@@ -636,6 +636,27 @@
   color: var(--spf-ink);
 }
 
+/* Closed groups of extra amenities (native disclosure) */
+.sell-property-form .feature-group {
+  border-top: 1px solid var(--spf-line-strong);
+}
+.sell-property-form .feature-group summary {
+  min-height: var(--spf-h);
+  padding: var(--space-3) 0;
+  font-size: var(--text-sm, 0.875rem);
+  font-weight: var(--weight-semibold);
+  color: var(--spf-ink);
+  cursor: pointer;
+}
+.sell-property-form .feature-group .fieldset {
+  margin-bottom: var(--space-4);
+}
+.sell-property-form .feature-group__count {
+  margin-left: var(--space-2);
+  font-weight: var(--weight-medium);
+  color: var(--spf-accent);
+}
+
 /* Pills (radio + multi-select) */
 .sell-property-form .radio-container,
 .sell-property-form .checkbox-grid {

@@ -298,6 +298,22 @@ describe("fields that follow the property type (FORM-08)", () => {
     expect(furnished.body.property.furnishing).toBe("Furnished");
   });
 
+  it("keeps a building grade and an area in square yards on an office, but no grade on a flat", async () => {
+    const customer = await owner();
+    const office = { ...PLOT, propertyType: "Office Space", title: "Office in Andheri West, Mumbai", buildingGrade: "Grade A+", area: { value: 200, unit: "sqyd" } };
+
+    const saved = await postAsCustomer(customer, office);
+    expect(saved.status).toBe(201);
+    expect(saved.body.property).toMatchObject({ buildingGrade: "Grade A+", area: { value: 200, unit: "sqyd" } });
+
+    const refused = await postAsCustomer(customer, { ...office, buildingGrade: "Grade Z" });
+    expect(refused.body.errors).toHaveProperty("buildingGrade");
+
+    const flat = await postAsCustomer(customer, { ...OWNER_LISTING, address: "15 Test Road", buildingGrade: "Grade A" });
+    expect(flat.status).toBe(201);
+    expect(flat.body.property).not.toHaveProperty("buildingGrade");
+  });
+
   it("still asks a villa for furnishing", async () => {
     const res = await postAsCustomer(await owner(), { ...PLOT, propertyType: "Villa" });
 

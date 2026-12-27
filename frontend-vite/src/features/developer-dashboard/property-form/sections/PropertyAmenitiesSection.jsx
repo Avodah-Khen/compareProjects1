@@ -1,6 +1,7 @@
 // SellPropertyFormComponents/property-form/PropertyAmenitiesSection.jsx
 // Amenities, Facilities, Security — all multi-select checkbox grids.
 // Uses a single reusable CheckboxGrid component to avoid code duplication.
+// Below them, closed groups of extra amenities for the chosen property type.
 
 import React, { useCallback } from "react";
 import { useFormContext, useWatch } from "react-hook-form";
@@ -9,9 +10,10 @@ import {
   facilitiesList,
   securityList,
 } from "../../../../assests/constants/propertyFormConstants";
+import { featureGroupsFor } from "../../../listings/featureGroups";
 
 // ── Reusable CheckboxGrid ──────────────────────────────────────────────────────
-const CheckboxGrid = React.memo(({ fieldName, items, legend }) => {
+const CheckboxGrid = React.memo(({ fieldName, items, legend, label }) => {
   const { setValue, getValues, control } = useFormContext();
   const selected = useWatch({ control, name: fieldName }) || [];
 
@@ -28,8 +30,8 @@ const CheckboxGrid = React.memo(({ fieldName, items, legend }) => {
   );
 
   return (
-    <fieldset className="fieldset">
-      <legend className="section-subtitle">{legend}</legend>
+    <fieldset className="fieldset" aria-label={label}>
+      {legend && <legend className="section-subtitle">{legend}</legend>}
       <div className="checkbox-grid">
         {items.map((item) => {
           const isSelected = selected.includes(item.name);
@@ -60,6 +62,31 @@ const CheckboxGrid = React.memo(({ fieldName, items, legend }) => {
   );
 });
 
+// ── Extra amenities by property type ───────────────────────────────────────────
+const MoreFeatures = () => {
+  const { control } = useFormContext();
+  const [propertyType, furnishing, amenities, facilities] = useWatch({
+    control,
+    name: ["propertyType", "furnishing", "amenities", "facilities"],
+  });
+  const chosen = { amenities: amenities ?? [], facilities: facilities ?? [] };
+  const groups = featureGroupsFor({ propertyType, furnishing });
+  if (!groups.length) return <p className="field-hint">Choose a property type to see more amenities.</p>;
+
+  return groups.map((g) => {
+    const count = g.items.filter((item) => chosen[g.field].includes(item)).length;
+    return (
+      <details key={g.key} className="feature-group">
+        <summary>
+          {g.title}
+          {count > 0 && <span className="feature-group__count">{count} selected</span>}
+        </summary>
+        <CheckboxGrid fieldName={g.field} items={g.items.map((name) => ({ name }))} label={g.title} />
+      </details>
+    );
+  });
+};
+
 // ── Section ────────────────────────────────────────────────────────────────────
 const PropertyAmenitiesSection = () => (
   <section aria-labelledby="amenities-section-title" className="form-section">
@@ -84,6 +111,8 @@ const PropertyAmenitiesSection = () => (
       items={securityList}
       legend="Security Features"
     />
+
+    <MoreFeatures />
   </section>
 );
 

@@ -31,6 +31,7 @@ export const getAreaInSqft = (area) => {
 
   const unitMap = {
     sqft: 1,
+    sqyd: 9,
     sqmts: 10.7639,
     guntas: 1089,
     acres: 43560,

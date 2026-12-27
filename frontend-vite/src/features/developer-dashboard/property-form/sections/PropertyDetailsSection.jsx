@@ -14,7 +14,10 @@ import {
   FACING_OPTIONS,
   PARKING_OPTIONS,
 } from "../../../../assests/constants/propertyFormConstants";
+import { BUILDING_GRADES } from "../../../../constants/listingRules";
+import { POSSESSION_OPTIONS } from "../sectionConfig";
 import { useTypeFields } from "../hooks/useTypeFields";
+import FloorFields from "./FloorFields";
 
 // ── Reusable RadioGroup ────────────────────────────────────────────────────────
 const RadioGroup = React.memo(({ name, options }) => {
@@ -86,8 +89,10 @@ const MultiCheckboxGroup = React.memo(({ name, options }) => {
 
 // ── Main Section ───────────────────────────────────────────────────────────────
 // Fields the chosen property type doesn't have are hidden (useTypeFields).
-const PropertyDetailsSection = () => {
+// showFloors: also ask for the floors and possession (owners, roleConfig.js).
+const PropertyDetailsSection = ({ showFloors = false }) => {
   const {
+    register,
     formState: { errors },
   } = useFormContext();
   const { skips, furnishingRequired } = useTypeFields();
@@ -159,6 +164,33 @@ const PropertyDetailsSection = () => {
         <legend>Age of Property</legend>
         <RadioGroup name="ageOfProperty" options={AGE_OF_PROPERTY_OPTIONS} />
       </fieldset>
+      )}
+
+      {/* Commercial buildings only */}
+      {!skips("buildingGrade") && (
+      <fieldset className="fieldset">
+        <legend>Building grade <span className="optional">(optional)</span></legend>
+        <RadioGroup name="buildingGrade" options={BUILDING_GRADES} />
+      </fieldset>
+      )}
+
+      {showFloors && (
+      <>
+        <FloorFields />
+        <div className="form-row">
+          <div className="form-col form-col--half">
+            <label htmlFor="possessionStatus">
+              Possession status <span className="optional">(optional)</span>
+            </label>
+            <select id="possessionStatus" {...register("possessionStatus")}>
+              <option value="">Not specified</option>
+              {POSSESSION_OPTIONS.map((o) => (
+                <option key={o} value={o}>{o}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </>
       )}
     </section>
   );
