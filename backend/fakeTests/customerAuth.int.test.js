@@ -270,6 +270,29 @@ describe("POST /api/customers/firebase-login", () => {
     expect(verifyIdToken).toHaveBeenCalledWith(`fb-token-${existing.firebaseUid}`, true);
   });
 
+  it("copies a changed email once Firebase says it is verified", async () => {
+    const old = "old@example.com";
+    const existing = await createCustomer({ emailVerified: true, customerEmail: old });
+    const token = `fb-token-${existing.firebaseUid}`;
+
+    firebaseUser({ uid: existing.firebaseUid, email: "New@Example.com", email_verified: false });
+    expect((await login({ token })).body.customer.customerEmail).toBe(old);
+
+    firebaseUser({ uid: existing.firebaseUid, email: "New@Example.com", email_verified: true });
+    expect((await login({ token })).body.customer.customerEmail).toBe("new@example.com");
+    expect((await Customer.findById(existing._id)).customerEmail).toBe("new@example.com");
+  });
+
+  it("still logs in when another record holds the changed email", async () => {
+    const other = await createCustomer({ customerEmail: "taken@example.com" });
+    const existing = await createCustomer({ emailVerified: true, customerEmail: "old@example.com" });
+    firebaseUser({ uid: existing.firebaseUid, email: other.customerEmail, email_verified: true });
+
+    const res = await login({ token: `fb-token-${existing.firebaseUid}` });
+    expect(res.status).toBe(200);
+    expect(res.body.customer.customerEmail).toBe(existing.customerEmail);
+  });
+
   it("rejects a missing token (400)", async () => {
     const res = await login({});
     expect(res.status).toBe(400);

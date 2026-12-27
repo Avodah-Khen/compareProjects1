@@ -67,6 +67,13 @@ export const changePasswordSchema = z.object({
   confirmPassword: z.string(),
 }).refine((form) => form.newPassword === form.confirmPassword, { path: ["confirmPassword"], message: "Passwords do not match." });
 
+/** currentEmail: the address they sign in with now */
+export const changeEmailSchema = (currentEmail) => z.object({
+  newEmail: email("Enter a valid email address")
+    .refine((value) => value.toLowerCase() !== currentEmail?.toLowerCase(), "That is already your email address."),
+  password: z.string().min(1, "Enter your current password."),
+});
+
 const bothLogin = "Please enter both username and password";
 export const developerLoginSchema = z.object({
   username: z.string().trim().min(1, bothLogin),
