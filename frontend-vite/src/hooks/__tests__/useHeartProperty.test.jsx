@@ -21,10 +21,10 @@ import { AuthContext } from "../../contexts/AuthContext";
 // heartedIds is always the full, unpopulated list of id strings (unlike the
 // paginated heartProperties array), which is what makes it safe for "is this
 // property saved?" checks anywhere in the app.
-function createWrapper({ heartedIds = [], toggleHeart, currentUser }) {
+function createWrapper({ heartedIds = [], toggleHeart, currentUser, loading }) {
   return function Wrapper({ children }) {
     return (
-      <AuthContext.Provider value={{ currentUser }}>
+      <AuthContext.Provider value={{ currentUser, loading }}>
         <CustomerActivityContext.Provider
           value={{
             heartedIds,
@@ -47,6 +47,18 @@ describe("useHeartProperty", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("doesn't send a customer to the login page while they are still being signed in", async () => {
+    const toggleHeart = vi.fn();
+    const wrapper = createWrapper({ currentUser: null, loading: true, toggleHeart });
+    const { result } = renderHook(() => useHeartProperty("property-123"), { wrapper });
+
+    await act(async () => { await result.current.handleToggleHeart(); });
+    act(() => { vi.runAllTimers(); });
+
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(toggleHeart).not.toHaveBeenCalled();
   });
 
   it("returns true when the property ID exists in heartedIds", () => {

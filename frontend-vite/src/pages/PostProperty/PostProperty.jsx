@@ -13,6 +13,7 @@ import { lazy, Suspense, useContext, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { ArrowRight, Briefcase, Building2, Check, Home } from "lucide-react";
 import { AuthContext } from "../../contexts/AuthContext";
+import LoadingSpinner from "../../shared/LoadingSpinners/LoadingSpinner";
 import { LISTED_BY, LISTED_BY_LABELS } from "../../constants/roles";
 import { CUSTOMER_LISTINGS_ENABLED } from "../../config/features";
 import { POST_TAB_PATH, isAgentAccount } from "../../utils/postPropertyPath";
@@ -221,4 +222,7 @@ const PostProperty = () => {
   );
 };
 
-export default PostProperty;
+// The first card and button depend on who is signed in, so wait for that.
+const PostPropertyPage = () => (useContext(AuthContext).loading ? <LoadingSpinner /> : <PostProperty />);
+
+export default PostPropertyPage;

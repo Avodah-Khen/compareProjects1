@@ -2,6 +2,7 @@ import { useState, useMemo, useContext } from "react";
 import { useNavigate, useSearchParams, Navigate } from "react-router-dom";
 import API from "../../../api/api";
 import { AuthContext } from "../../../contexts/AuthContext";
+import LoadingSpinner from "../../../shared/LoadingSpinners/LoadingSpinner";
 import "./authStyles/auth-form.css";
 import "./authStyles/auth-layout.css";
 import "./authStyles/auth-responsive.css";
@@ -195,6 +196,8 @@ const CustomerSignupPage = ({ isAgent = false }) => {
     // Refresh after the Firebase session ended: logging in again leads back here.
     return <Navigate to={loginPath} replace state={{ finishSignup: true }} />;
   }
+  // Not known yet whether a profile exists
+  if (finishing && auth?.loading) return <LoadingSpinner />;
   if (finishing && auth?.currentUser) {
     // Profile already exists: don't overwrite it (or 409 an agent).
     return <Navigate to="/customer-profile" replace />;

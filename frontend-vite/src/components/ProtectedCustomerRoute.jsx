@@ -8,8 +8,7 @@ import LoadingSpinner from "../shared/LoadingSpinners/LoadingSpinner";
 const ProtectedCustomerRoute = ({ children }) => {
   const { currentUser, loading, syncingProfile, profileError } = useContext(AuthContext);
 
-  // loading = Firebase hasn't responded yet (blocked by AuthProvider anyway,
-  // so this should never be true here — but kept as a safety net).
+  // loading = the first login check isn't over: the server may still be waking up.
   if (loading) return <LoadingSpinner />;
 
   // syncingProfile = Firebase confirmed a user exists, but we're still
