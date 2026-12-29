@@ -13,6 +13,7 @@ import { Copy, Plus } from "lucide-react";
 import toast from "react-hot-toast";
 import API from "../../../api/api";
 import toastError from "../../../utils/toastError";
+import { copyToClipboard } from "../../../utils/copyToClipboard";
 import { fmtDate } from "../../../utils/formatters";
 import { formErrors, newDeveloperSchema } from "../../../utils/formSchemas";
 import { useDebounce } from "../../../hooks/useDebounceHook";
@@ -32,7 +33,7 @@ const FIELDS = [
 
 const copyText = async (text, label) => {
   try {
-    await navigator.clipboard.writeText(text);
+    await copyToClipboard(text);
     toast.success(`${label} copied`);
   } catch {
     toast.error(`Couldn't copy the ${label.toLowerCase()}`);

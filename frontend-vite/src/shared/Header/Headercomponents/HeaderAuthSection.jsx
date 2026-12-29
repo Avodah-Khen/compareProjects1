@@ -24,7 +24,7 @@ export function HeaderAuthSection({ currentUser, loading, onLogout, closeMenu })
   };
 
   if (loading) {
-    return <span className="loading-text">Loading...</span>;
+    return <span className="profile-loading" role="status" aria-label="Loading your account" />;
   }
 
   if (!currentUser) {
