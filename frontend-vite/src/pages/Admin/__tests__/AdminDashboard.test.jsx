@@ -307,6 +307,14 @@ describe("AdminDashboard - pending badge on the Listings tab", () => {
     expect(tab).toHaveTextContent("4");
   });
 
+  it("shows on the Developers tab how many wait for a password", async () => {
+    setupApiMocks();
+    const base = API.get.getMockImplementation();
+    API.get.mockImplementation((url, ...rest) => (url === "/api/admin/password-requests" ? Promise.resolve({ data: { data: [], total: 3 } }) : base(url, ...rest)));
+    renderDashboard();
+    expect(await screen.findByRole("tab", { name: "Developers, 3 waiting for a new password" })).toHaveTextContent("3");
+  });
+
   it("leaves out the 'edited' part when none of them were", async () => {
     withCounts(() => Promise.resolve({ data: { pending: 2, pendingEdited: 0 } }));
     renderDashboard();
