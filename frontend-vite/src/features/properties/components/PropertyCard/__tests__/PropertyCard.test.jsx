@@ -375,3 +375,23 @@ describe("PropertyCard — who posted it", () => {
     expect(metaStrip(container)).toHaveTextContent(metaText);
   });
 });
+
+describe("PropertyCard Verified badge", () => {
+  const checked = "2026-12-01T00:00:00.000Z";
+
+  it("shows only for a listing our team checked", () => {
+    const { unmount } = renderCard({ property: { ...flatProperty, metadata: { moderation: { verifiedAt: checked } } } });
+    expect(screen.getByText("Verified")).toBeInTheDocument();
+    unmount();
+    renderCard({ property: { ...flatProperty, metadata: { moderation: {} } } });
+    expect(screen.queryByText("Verified")).not.toBeInTheDocument();
+  });
+
+  it("follows the chosen unit of a project", () => {
+    const [first, ...rest] = groupedProject.units;
+    renderCard({ property: { ...groupedProject, units: [first, ...rest.map((u) => ({ ...u, verifiedAt: checked }))] } });
+    expect(screen.queryByText("Verified")).not.toBeInTheDocument();
+    renderCard({ property: { ...groupedProject, units: [{ ...first, verifiedAt: checked }, ...rest] } });
+    expect(screen.getByText("Verified")).toBeInTheDocument();
+  });
+});

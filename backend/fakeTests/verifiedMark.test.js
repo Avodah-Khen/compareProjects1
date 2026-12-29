@@ -52,6 +52,14 @@ describe("the verified mark", () => {
     expect(new Date(res.body.property.metadata.moderation.verifiedAt).getTime()).toBeGreaterThan(Date.now() - 60_000);
     expect(await found()).toEqual(["Checked"]);
 
+    // Cards and the property page show it: the list per unit, the others on the listing
+    const get = async (path) => (await request(app).get(`/api/properties${path}`)).body;
+    const [card, unmarked] = (await get("")).data.sort((a, b) => a.title.localeCompare(b.title));
+    expect(card.units[0].verifiedAt).toBeTruthy();
+    expect(unmarked.units[0].verifiedAt).toBeUndefined();
+    expect((await get("/recent")).filter((p) => p.metadata?.moderation?.verifiedAt).map((p) => p.title)).toEqual(["Checked"]);
+    expect((await get(`/${listing._id}`)).metadata.moderation).toEqual({ verifiedAt: expect.any(String) });
+
     expect((await asAdmin("verify", { verified: false, version: 0 })).status).toBe(200);
     expect(await found()).toEqual([]);
   });

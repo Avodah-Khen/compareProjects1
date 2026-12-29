@@ -2,6 +2,7 @@ import React, { useState, useCallback, useMemo, useRef, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom';
 import './PropertyCard.css';
 import {
+  BadgeCheck,
   Heart,
   Share2,
   CheckCircle,
@@ -24,6 +25,7 @@ import { getPropertyLocation } from "../../../../utils/propertyHelpers";
 import useHeartProperty from "../../../../hooks/useHeartProperty";
 import shareLink from "../../../../utils/shareLink";
 import { posterOf, POSTER, POSTER_LABELS } from "../../../../constants/roles";
+import { VERIFIED_HINT } from "../../../admin/listingStatus";
 
 // Widths requested from Cloudinary for the card image. Index 1 is the default
 // src; `sizes` mirrors PropertyCard.css (full width on phones, else at most 240px).
@@ -51,6 +53,7 @@ const toUnit = (property) => ({
   tower: property.tower,
   phase: property.phase,
   image: getPropertyImage(property),
+  verifiedAt: property.metadata?.moderation?.verifiedAt,
 });
 
 function PropertyCard({
@@ -252,11 +255,18 @@ function PropertyCard({
       {/* ── Photo ── */}
       <div className="pc-img-col">
 
-        {property.reraApproved && (
-          <div className="pc-rera-badge" title={`RERA: ${property.reraNumber || 'Approved'}`}>
-            <CheckCircle size={11} /> RERA
-          </div>
-        )}
+        <div className="pc-badges">
+          {effective.verifiedAt && (
+            <span className="pc-badge pc-badge--verified" title={VERIFIED_HINT}>
+              <BadgeCheck size={12} aria-hidden="true" /> Verified
+            </span>
+          )}
+          {property.reraApproved && (
+            <span className="pc-badge" title={`RERA: ${property.reraNumber || 'Approved'}`}>
+              <CheckCircle size={11} aria-hidden="true" /> RERA
+            </span>
+          )}
+        </div>
 
         <div className="pc-img-actions">
 
