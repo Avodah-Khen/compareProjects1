@@ -138,6 +138,7 @@ const UNIT_PROJECTION = {
   wing:       '$wing',
   tower:      '$tower',
   phase:      '$phase',
+  verifiedAt: '$metadata.moderation.verifiedAt', // each unit has its own mark
   image:      { $ifNull: ['$coverImage.thumbnail', '$coverImage.url'] },
 };
 
@@ -324,7 +325,7 @@ const getDevelopers = asyncHandler(async (req, res) => {
 const FEATURED_FIELDS =
   'title city locality price bhk furnishing area reraDate coverImage ' +
   'pricePerSqft slug developerName propertyType galleryImages reraNumber ' +
-  'possessionStatus description listedBy projectName';
+  'possessionStatus description listedBy projectName metadata.moderation.verifiedAt';
 
 /**
  * GET /api/properties/featured
@@ -367,7 +368,7 @@ const getRecentProperties = asyncHandler(async (req, res) => {
     .select(
       'title city locality price bhk furnishing area coverImage ' +
       'developerName propertyType slug createdAt ' +
-      'listedBy projectName possessionStatus'
+      'listedBy projectName possessionStatus metadata.moderation.verifiedAt'
     )
     .sort({ createdAt: -1 })
     .limit(limit)
@@ -765,6 +766,23 @@ const getPropertyById = asyncHandler(async (req, res) => {
   }
 
   res.json(withoutExactSpotForIndividuals(property));
+});
+
+// POST /api/properties/:id/view — a buyer opened the listing's page. Not counted
+// in the GET above: comparing and preloading use that too.
+// shortcut: only the client skips repeat visits; count per visitor if numbers get abused.
+const recordPropertyView = asyncHandler(async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    res.status(400);
+    throw new Error('Invalid property ID.');
+  }
+  // timestamps off: updatedAt tells an open edit form that the listing changed
+  await Property.updateOne(
+    { _id: req.params.id, status: 'approved' },
+    { $inc: { 'metadata.analytics.viewCount': 1 } },
+    { timestamps: false }
+  );
+  res.status(204).end();
 });
 
 // ───────────────────────────────────────────── 
@@ -1274,6 +1292,7 @@ export {
   getProjectUnits,
   getAllApprovedProperties,
   getPropertyById,
+  recordPropertyView,
   addProperty,
   getMyProperties,
   updateProperty,

@@ -1,6 +1,6 @@
 // src/pages/PropertyPage/PropertyPage.jsx
 import {
-  useState, useRef, useCallback, useMemo, lazy, Suspense,
+  useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense,
 } from 'react';
 import { useParams, Link } from 'react-router-dom';
 
@@ -12,8 +12,10 @@ import { bhkLabel, formatCurrencyShort } from '../../utils/formatters';
 
 import { useProperty } from '../../hooks/useProperty';
 import { useProjectUnits } from '../../hooks/useProjectUnits';
+import { recordView } from '../../features/listings/recordView';
 import { getDownloadUrl, getOptimizedImageUrl } from '../../utils/propertyHelpers';
 import { floorText } from '../../features/listings/floor';
+import { isVerified, VERIFIED_HINT } from '../../features/admin/listingStatus';
 
 import './PropertyPage.css';
 
@@ -58,6 +60,8 @@ function PropertyPage() {
   // Sibling units of the same project (empty for ungrouped listings) —
   // powers the "other configurations" switcher below the hero.
   const { units: projectUnits } = useProjectUnits(property?._id);
+
+  useEffect(() => { recordView(property?._id); }, [property?._id]);
 
   const [showFull,  setShowFull]  = useState(false);
 
@@ -203,8 +207,13 @@ function PropertyPage() {
                     {property.pincode ? ` – ${property.pincode}` : ''}
                   </p>
                 )}
-                {(property.reraApproved || property.reraNumber) && (
+                {(isVerified(property) || property.reraApproved || property.reraNumber) && (
                   <div className="pp-trust-strip">
+                    {isVerified(property) && (
+                      <span className="pp-trust-badge pp-trust-badge--ok" title={VERIFIED_HINT}>
+                        <BadgeCheck size={14} aria-hidden="true" /> Verified
+                      </span>
+                    )}
                     {property.reraApproved && (
                       <span className="pp-trust-badge pp-trust-badge--ok">
                         <BadgeCheck size={14} aria-hidden="true" /> RERA Approved

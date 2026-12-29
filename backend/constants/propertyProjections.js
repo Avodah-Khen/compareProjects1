@@ -49,6 +49,7 @@ export const PUBLIC_LIST_FIELDS = [
   'furnishing facing ageOfProperty unitsAvailable',
   'state city locality pincode address landmarks mapLink coordinates showExactLocation',
   'metadata.analytics.popularityScore',
+  'metadata.moderation.verifiedAt', // the "Verified" badge: the date only, never who or why
 ].join(' ');
 
 // GET /api/properties/:id — the property page.

@@ -21,6 +21,7 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | POST | /api/customers/firebase-login | routes/customerRoutes.js:130 | Firebase token in body, verified at :136 | customer | body (token) | Customer | yes |
 | GET | /api/customers/me | routes/customerRoutes.js:174 | protectCustomer | customer | — | Customer | no |
 | PUT | /api/customers/me | routes/customerRoutes.js:212 | protectCustomer | customer | body (customerName, customerPhone) | Customer | yes |
+| DELETE | /api/customers/me | routes/customerRoutes.js | protectCustomer + signed in within 10 minutes | customer | — | Customer, their Property, Device and BroadcastReceipt records, Firebase user (services/customerAccountService.js) | yes |
 | GET | /api/customers/enquiries | routes/customerRoutes.js:224 | protectCustomer | customer | query (page, limit) | Postgres Enquiry (where listerId = req.customer._id) | no |
 | POST | /api/customers/leads | routes/customerRoutes.js:292 | requireFirebaseUser (no customer profile needed; leadLimiter, leadPhoneLimiter) | any signed-in app user | body | Postgres Lead, Enquiry | yes |
 | POST | /api/customers/agent-application | routes/customerRoutes.js:290 | protectCustomer | customer | body (agentApplicationSchema) | Customer | yes |
@@ -65,6 +66,7 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | GET | /api/properties/related/:id | routes/propertyRoutes.js:59 | no | public | params | Property (status approved, find :381) | no |
 | GET | /api/properties/project-units/:id | routes/propertyRoutes.js:60 | no | public | params | Property (status approved, :375/:425/:435) | no |
 | GET | /api/properties/:id | routes/propertyRoutes.js:61 | no | public | params | Property (findOne status approved, :754) | no |
+| POST | /api/properties/:id/view | routes/propertyRoutes.js | no (publicLimiter) | public | params | Property (metadata.analytics.viewCount; live listings only) | yes |
 | POST | /api/properties/add | routes/propertyRoutes.js:49 | protect + isDeveloper + developerListingOwner | developer (+ legacy `user`) | body | Property (create :992) | yes |
 | POST | /api/properties/media/sign | routes/propertyRoutes.js:50 | protect + isDeveloper + developerListingOwner | developer | body | none (storage signing) | no |
 | GET | /api/properties/my-properties | routes/propertyRoutes.js:51 | protect + isDeveloper + developerListingOwner | developer | — | Property (ownerFilter, :1028) | no |

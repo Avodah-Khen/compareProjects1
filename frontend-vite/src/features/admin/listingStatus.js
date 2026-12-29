@@ -33,3 +33,4 @@ export const canReject = (status) => status !== LISTING_STATUS.REJECTED;
 
 // Our team checked the listing. Not verifiedByAdmin: old imports set that one unchecked.
 export const isVerified = (listing) => Boolean(listing?.metadata?.moderation?.verifiedAt);
+export const VERIFIED_HINT = "Our team checked that this listing is genuine";
