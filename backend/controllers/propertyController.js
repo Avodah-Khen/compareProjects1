@@ -768,6 +768,23 @@ const getPropertyById = asyncHandler(async (req, res) => {
   res.json(withoutExactSpotForIndividuals(property));
 });
 
+// POST /api/properties/:id/view — a buyer opened the listing's page. Not counted
+// in the GET above: comparing and preloading use that too.
+// shortcut: only the client skips repeat visits; count per visitor if numbers get abused.
+const recordPropertyView = asyncHandler(async (req, res) => {
+  if (!isValidObjectId(req.params.id)) {
+    res.status(400);
+    throw new Error('Invalid property ID.');
+  }
+  // timestamps off: updatedAt tells an open edit form that the listing changed
+  await Property.updateOne(
+    { _id: req.params.id, status: 'approved' },
+    { $inc: { 'metadata.analytics.viewCount': 1 } },
+    { timestamps: false }
+  );
+  res.status(204).end();
+});
+
 // ───────────────────────────────────────────── 
 // Protected – listing CRUD for every poster (developer, owner, agent)
 // ─────────────────────────────────────────────
@@ -1275,6 +1292,7 @@ export {
   getProjectUnits,
   getAllApprovedProperties,
   getPropertyById,
+  recordPropertyView,
   addProperty,
   getMyProperties,
   updateProperty,

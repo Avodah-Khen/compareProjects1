@@ -25,6 +25,7 @@ import {
   getDevelopers,
   getAllApprovedProperties,
   getPropertyById,
+  recordPropertyView,
   addProperty,
   getMyProperties,
   updateProperty,
@@ -59,6 +60,7 @@ router.get('/localities/:city', publicLimiter, getLocalitiesByCity);//FiltePanel
 router.get('/related/:id', publicLimiter, getRelatedProperties);//Related properties in the Property page
 router.get('/project-units/:id', publicLimiter, getProjectUnits);//Other BHK/area configs of the same project, for the Property page's config switcher
 router.get('/:id', publicLimiter, getPropertyById);//used in propertyPage to show singular property
+router.post('/:id/view', publicLimiter, recordPropertyView);//counts a visit to the property page
 
 export default router;
 

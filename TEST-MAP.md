@@ -65,6 +65,7 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | GET | /api/properties/related/:id | routes/propertyRoutes.js:59 | no | public | params | Property (status approved, find :381) | no |
 | GET | /api/properties/project-units/:id | routes/propertyRoutes.js:60 | no | public | params | Property (status approved, :375/:425/:435) | no |
 | GET | /api/properties/:id | routes/propertyRoutes.js:61 | no | public | params | Property (findOne status approved, :754) | no |
+| POST | /api/properties/:id/view | routes/propertyRoutes.js | no (publicLimiter) | public | params | Property (metadata.analytics.viewCount; live listings only) | yes |
 | POST | /api/properties/add | routes/propertyRoutes.js:49 | protect + isDeveloper + developerListingOwner | developer (+ legacy `user`) | body | Property (create :992) | yes |
 | POST | /api/properties/media/sign | routes/propertyRoutes.js:50 | protect + isDeveloper + developerListingOwner | developer | body | none (storage signing) | no |
 | GET | /api/properties/my-properties | routes/propertyRoutes.js:51 | protect + isDeveloper + developerListingOwner | developer | — | Property (ownerFilter, :1028) | no |

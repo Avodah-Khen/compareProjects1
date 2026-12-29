@@ -76,6 +76,35 @@
   outline-offset: 2px;
 }
 
+/* Total, live and pending listings */
+.dashboard-counts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  max-width: 480px;
+  margin: 0 0 var(--space-5);
+}
+
+.dashboard-count {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.dashboard-count dt {
+  font-size: var(--text-help);
+  color: var(--color-ink-muted);
+}
+
+.dashboard-count dd {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
 /* ── Phone ───────────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .dashboard-shell {

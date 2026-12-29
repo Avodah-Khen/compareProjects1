@@ -1,6 +1,6 @@
 // src/pages/PropertyPage/PropertyPage.jsx
 import {
-  useState, useRef, useCallback, useMemo, lazy, Suspense,
+  useState, useRef, useCallback, useEffect, useMemo, lazy, Suspense,
 } from 'react';
 import { useParams, Link } from 'react-router-dom';
 
@@ -12,6 +12,7 @@ import { bhkLabel, formatCurrencyShort } from '../../utils/formatters';
 
 import { useProperty } from '../../hooks/useProperty';
 import { useProjectUnits } from '../../hooks/useProjectUnits';
+import { recordView } from '../../features/listings/recordView';
 import { getDownloadUrl, getOptimizedImageUrl } from '../../utils/propertyHelpers';
 import { floorText } from '../../features/listings/floor';
 import { isVerified, VERIFIED_HINT } from '../../features/admin/listingStatus';
@@ -59,6 +60,8 @@ function PropertyPage() {
   // Sibling units of the same project (empty for ungrouped listings) —
   // powers the "other configurations" switcher below the hero.
   const { units: projectUnits } = useProjectUnits(property?._id);
+
+  useEffect(() => { recordView(property?._id); }, [property?._id]);
 
   const [showFull,  setShowFull]  = useState(false);
 

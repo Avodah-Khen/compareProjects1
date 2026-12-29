@@ -13,7 +13,7 @@ import EmptyListings from '../../features/listings/components/EmptyListings';
 import toast from 'react-hot-toast';
 import { DEVELOPER_LISTING_ENDPOINTS } from '../../features/listings/hooks/useMyListings';
 import useListingsWorkspace from '../../features/listings/hooks/useListingsWorkspace';
-import { LISTED_BY } from '../../constants/roles';
+import { LISTED_BY, LISTING_STATUS } from '../../constants/roles';
 import { clearListingDrafts } from '../../features/listings/draftStorage';
 import { DEVELOPER_DEVICES, unlinkPush } from '../../shared/push/push';
 
@@ -90,6 +90,11 @@ const Dashboard = () => {
     showForm();
   }, [handleStartNew, showForm]);
 
+  const countOf = (status) => properties.filter((p) => p.status === status).length;
+  const counts = properties.length
+    ? [["Total", properties.length], ["Live", countOf(LISTING_STATUS.APPROVED)], ["Pending", countOf(LISTING_STATUS.PENDING)]]
+    : [];
+
   return (
     <div className="dashboard-shell">
       <DashboardNav
@@ -126,6 +131,16 @@ const Dashboard = () => {
                 New listing
               </button>
             </div>
+            {counts.length > 0 && (
+              <dl className="dashboard-counts">
+                {counts.map(([label, value]) => (
+                  <div key={label} className="dashboard-count">
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <ListingsGrid
               listings={properties}
               isLoading={isLoading}

@@ -229,6 +229,12 @@ const ListingCard = ({ listing, onEdit, onDelete }) => {
           {edited && <span className="lc-stats__date">Edited {edited}</span>}
         </p>
         <div className="lc-actions">
+          {/* A new tab, so an unfinished form in this one stays open */}
+          {p.status === LISTING_STATUS.APPROVED && (
+            <a className="lc-btn" href={`/property/${p._id}`} target="_blank" rel="noopener noreferrer">
+              View live<span className="lc-sr"> {p.title} (opens in a new tab)</span>
+            </a>
+          )}
           <button type="button" className="lc-btn lc-btn--primary" onClick={() => onEdit(p)}>
             Edit<span className="lc-sr"> {p.title}</span>
           </button>
