@@ -1,4 +1,5 @@
 import toast from "react-hot-toast";
+import { copyToClipboard } from "./copyToClipboard";
 
 // Opens the device's share sheet, or copies the link where there is none.
 export default async function shareLink({ title, url }) {
@@ -7,7 +8,7 @@ export default async function shareLink({ title, url }) {
       await navigator.share({ title, url });
       return;
     }
-    await navigator.clipboard.writeText(url);
+    await copyToClipboard(url);
     toast.success("Link copied to clipboard");
   } catch (err) {
     if (err?.name === "AbortError") return; // closed the share sheet
