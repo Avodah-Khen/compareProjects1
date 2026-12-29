@@ -136,13 +136,20 @@ describe("registering a device", () => {
   it("logged out: stored without a person, whatever the body claims", async () => {
     const customer = await createCustomer();
     const res = await register("/api/devices", TOKEN, {}, {
-      recipientId: String(customer._id), recipientModel: "Customer", offers: false,
+      recipientId: String(customer._id), recipientModel: "Customer",
     });
 
     expect(res.status).toBe(200);
     expect(await Device.findOne().lean()).toMatchObject({
       token: TOKEN, type: "web", platform: "web", offers: true, recipientId: null, recipientModel: null,
     });
+  });
+
+  it("a browser can turn offers off, and stays that way when it registers again", async () => {
+    await register("/api/devices", TOKEN, {}, { offers: false });
+    await register("/api/devices");
+    expect((await Device.findOne().lean()).offers).toBe(false);
+    expect((await register("/api/devices", TOKEN, {}, { offers: "no" })).status).toBe(400);
   });
 
   it("logged in: linked to that account; logged out again: unlinked", async () => {

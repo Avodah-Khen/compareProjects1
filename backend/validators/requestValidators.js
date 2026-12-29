@@ -34,7 +34,7 @@ export const deviceTokenSchema = z.object({ token: z.union([webToken, expoToken]
 // Left as stored when the device doesn't say; a city we can't read is no city
 const city = z.string().trim().regex(/^[\p{L}\p{M}][\p{L}\p{M} .'()-]{1,59}$/u).nullable().catch(null);
 export const deviceSchema = z.discriminatedUnion('platform', [
-  z.object({ platform: z.literal('web'), token: webToken, city: city.optional() }),
+  z.object({ platform: z.literal('web'), token: webToken, offers: z.boolean().optional(), city: city.optional() }),
   // The app asks about offers separately (Apple guideline 4.5.4), so it must say
   z.object({ platform: z.enum(['android', 'ios']), token: expoToken, offers: z.boolean(), city: city.optional() }),
 ]);

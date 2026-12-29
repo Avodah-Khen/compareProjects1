@@ -111,6 +111,7 @@
 
 .notif__text-btn:focus-visible,
 .notif__push-btn:focus-visible,
+.notif__switch:focus-visible,
 .notif__clear:focus-visible,
 .notif__item:focus-visible {
   outline: 2px solid var(--color-primary);
@@ -264,6 +265,35 @@
 .notif__push-btn:hover { background: var(--color-primary-dark); }
 .notif__push-btn:disabled { cursor: progress; opacity: 0.7; }
 
+.notif__switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 44px;
+  height: 24px;
+  margin: var(--space-1);
+  appearance: none;
+  border-radius: var(--radius-full);
+  background: var(--color-line-strong);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.notif__switch::before {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.notif__switch:checked { background: var(--color-primary); }
+.notif__switch:checked::before { transform: translateX(20px); }
+.notif__switch:disabled { cursor: progress; opacity: 0.7; }
+
 .notif__empty {
   display: grid;
   justify-items: center;
@@ -291,7 +321,7 @@
 .notif__clear-all { margin-left: auto; }
 
 @media (prefers-reduced-motion: reduce) {
-  .notif__item { transition: none; }
+  .notif__item, .notif__switch, .notif__switch::before { transition: none; }
 }
 
 .notif__sr {
