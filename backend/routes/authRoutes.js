@@ -2,9 +2,11 @@
 import express from 'express';
 const router = express.Router();
 
-import { authLimiter, deviceLimiter, loginUsernameLimiter, notificationLimiter, publicLimiter } from '../middleware/rateLimiters.js';
+import { authLimiter, deviceLimiter, loginUsernameLimiter, notificationLimiter, publicLimiter, supportMessageLimiter } from '../middleware/rateLimiters.js';
 import { login, logout, getMe } from '../controllers/authController.js';
+import { createSupportMessage } from '../controllers/supportMessageController.js';
 import protect from '../middleware/protect.js';
+import isDeveloper from '../middleware/isDeveloper.js';
 import notificationRoutes from './notificationRoutes.js';
 import { registerDevice } from '../controllers/deviceController.js';
 import { OWNER_MODEL } from '../constants/roles.js';
@@ -19,5 +21,6 @@ const recipientOf = (req) => ({
 });
 router.use("/notifications", notificationLimiter, protect, notificationRoutes(recipientOf));
 router.post("/devices", deviceLimiter, protect, registerDevice(recipientOf));
+router.post("/support-messages", publicLimiter, protect, isDeveloper, supportMessageLimiter, createSupportMessage);
 
 export default router;

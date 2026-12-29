@@ -55,6 +55,15 @@ export const newDeveloperSchema = z.object({
 });
 export const activeSchema = z.object({ active: z.boolean() });
 
+// ── Support form in the developer dashboard ──
+export const SUPPORT_TOPICS = ['listing', 'approval', 'account', 'bug', 'other'];
+export const supportMessageSchema = z.object({
+  name: z.string().transform(toPlainText).pipe(z.string().min(1, 'Enter your full name').max(100, 'Name is too long')),
+  email: z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address')),
+  topic: z.enum(SUPPORT_TOPICS).optional(),
+  message: z.string().transform(toPlainText).pipe(z.string().min(1, 'Enter a message').max(2000, 'Message is too long')),
+});
+
 export const reasonSchema = z.object({ rejectionReason: z.unknown().optional().transform(readReason) });
 // Bulk: { [id]: version }. Anything malformed is dropped, so that listing is
 // skipped as "changed" rather than decided blind.

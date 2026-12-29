@@ -17,6 +17,7 @@ import { fmtDate } from "../../../utils/formatters";
 import { formErrors, newDeveloperSchema } from "../../../utils/formSchemas";
 import { useDebounce } from "../../../hooks/useDebounceHook";
 import PasswordRequests from "./PasswordRequests";
+import SupportMessages from "./SupportMessages";
 
 const URL = "/api/admin/developers";
 const PAGE_SIZE = 20;
@@ -124,6 +125,7 @@ export default function DeveloperAccounts() {
   return (
     <Box>
       <PasswordRequests disabled={busy} onNewPassword={(d) => setDialog({ type: "password", developer: d })} />
+      <SupportMessages />
       <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 2, mb: 2 }}>
         <Tabs value={status} onChange={(_, next) => { setStatus(next); setPage(0); }} aria-label="Account status" sx={{ flex: 1, minWidth: 220 }}>
           <Tab value="active" label="Active" />

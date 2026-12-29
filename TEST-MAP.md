@@ -51,6 +51,7 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | DELETE | /api/devices | routes/deviceRoutes.js | no (deviceLimiter) | public, by token | body (token) | Device | yes |
 | POST | /api/customers/devices | routes/customerRoutes.js | protectCustomer | customer | body (token, platform) | Device (recipientId = req.customer._id) | yes |
 | POST | /api/auth/devices | routes/authRoutes.js | protect (JWT) | any User role | body (token, platform) | Device (recipientId = req.user._id) | yes |
+| POST | /api/auth/support-messages | routes/authRoutes.js | protect + isDeveloper (supportMessageLimiter) | developer | body (name, email, topic, message) | SupportMessage | yes |
 | POST | /api/auth/login | routes/authRoutes.js:10 | no (authLimiter, loginUsernameLimiter) | public | body (username, password) | User (findOne, authController.js:56) | no (sets cookie) |
 | POST | /api/auth/logout | routes/authRoutes.js:11 | no | public | — | none | no (clears cookie) |
 | GET | /api/properties | routes/propertyRoutes.js:57 | no (readLimiter) | public | query (filters, page) | Property (approved only, find :318) | no |
@@ -87,6 +88,8 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | PUT | /api/admin/developers/:id/active | routes/adminRoutes.js:48 | protect + isAdmin | admin | params, body (active) | User, Property (hides or restores their live listings) | yes |
 | GET | /api/admin/password-requests | routes/adminRoutes.js | protect + isAdmin | admin | — | PasswordResetRequest, User | no |
 | PUT | /api/admin/password-requests/:id/resolve | routes/adminRoutes.js | protect + isAdmin | admin | params | PasswordResetRequest | yes |
+| GET | /api/admin/support-messages | routes/adminRoutes.js | protect + isAdmin | admin | — | SupportMessage, User | no |
+| PUT | /api/admin/support-messages/:id/resolve | routes/adminRoutes.js | protect + isAdmin | admin | params | SupportMessage | yes |
 | GET | /api/admin/broadcasts | routes/adminRoutes.js | protect + isAdmin | admin | query (page) | Broadcast, User (populate) | no |
 | GET | /api/admin/broadcasts/audience | routes/adminRoutes.js | protect + isAdmin | admin | query (city, at) | Device (counts, cities), Broadcast (same day) | no |
 | POST | /api/admin/broadcasts | routes/adminRoutes.js | protect + isAdmin | admin | body (title, body, link, audience, city, sendAt, showPhoto, requestId) | Broadcast, Device, Property (photo); sends push now or at sendAt | yes |
