@@ -296,6 +296,15 @@
   font-weight: var(--weight-semibold);
   cursor: pointer;
 }
+a.lc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.lc-btn:hover { background: var(--color-bg-page); }
 .lc-btn:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 .lc-btn--primary {
   background: var(--color-primary);

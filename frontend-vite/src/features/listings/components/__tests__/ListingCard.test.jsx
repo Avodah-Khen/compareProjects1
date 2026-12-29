@@ -48,6 +48,15 @@ describe("ListingCard", () => {
     expect(screen.getByText("In review")).toBeInTheDocument();
   });
 
+  it("opens the public page of a live listing only", () => {
+    const { unmount } = renderCard();
+    expect(screen.getByRole("link", { name: /View live/ })).toHaveAttribute("href", "/property/p1");
+    unmount();
+
+    renderCard({ status: "pending" });
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+  });
+
   it("leaves out groups with nothing in them (an owner has no RERA or Building rows)", () => {
     renderCard({ floor: undefined, totalFloors: undefined, unitsAvailable: undefined });
 
