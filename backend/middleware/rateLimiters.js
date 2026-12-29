@@ -190,6 +190,19 @@ export const passwordResetRequestLimiter = rateLimit({
 });
 
 // ---------------------------------------------------------------------------
+// Developer support form  —  10 req / hour per account
+// ---------------------------------------------------------------------------
+// Runs after protect, so it is keyed by account rather than IP.
+// Applied to: POST /api/auth/support-messages
+export const supportMessageLimiter = rateLimit({
+  ...sharedOptions,
+  windowMs: 60 * 60_000,
+  max: 10,
+  keyGenerator: (req) => (req.user ? `support:${req.user._id}` : clientIp(req)),
+  message: { message: 'You have sent several messages. Please try again in an hour.' },
+});
+
+// ---------------------------------------------------------------------------
 // Developer/admin login  —  5 failed req / 15 min per username
 // ---------------------------------------------------------------------------
 // authLimiter is per IP, so an attacker rotating IPs could keep guessing one

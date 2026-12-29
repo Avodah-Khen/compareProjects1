@@ -190,6 +190,12 @@
   color: inherit;
 }
 
+.ds-topic-card { font-family: inherit; }
+.ds-topic-card.is-active { border-color: var(--color-primary); }
+.ds-topic-card:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+.ds-section { scroll-margin-top: var(--site-header-height); }
+.ds-faq-none:empty { display: none; }
+
 .ds-topic-card:hover {
   border-color: var(--ds-purple-400);
   box-shadow: var(--ds-shadow-lg);

@@ -12,7 +12,9 @@ vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() 
 const acme = { _id: "d1", displayName: "Acme Builders", companyName: "Acme Pvt Ltd", username: "acme", phone: "+919800000000", isActive: true, createdAt: "2026-12-01" };
 const URL = "/api/admin/developers";
 const REQUESTS_URL = "/api/admin/password-requests";
+const MESSAGES_URL = "/api/admin/support-messages";
 let requests = [];
+let messages = [];
 
 const renderTab = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -25,8 +27,10 @@ describe("DeveloperAccounts (admin Developers tab)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     requests = [];
+    messages = [];
     API.get.mockImplementation((url, { params } = {}) => {
       if (url === REQUESTS_URL) return Promise.resolve({ data: { data: requests, total: requests.length } });
+      if (url === MESSAGES_URL) return Promise.resolve({ data: { data: messages, total: messages.length } });
       const data = params.status === "active" ? [acme] : [{ ...acme, _id: "d2", displayName: "Old Homes", isActive: false }];
       return Promise.resolve({ data: { data, total: 1 } });
     });
@@ -56,6 +60,18 @@ describe("DeveloperAccounts (admin Developers tab)", () => {
     await waitFor(() => expect(screen.queryByText("one-time-pass")).not.toBeInTheDocument());
     expect(JSON.stringify(client.getQueryCache().getAll().map((q) => q.state.data))).not.toContain("one-time-pass");
   }, 15000);
+
+  it("shows support messages until they are done", async () => {
+    messages = [{ _id: "m1", name: "Asha", email: "asha@example.com", topic: "bug", message: "Upload fails", createdAt: "2026-12-01", developer: acme }];
+    renderTab();
+    expect(await screen.findByText("Upload fails")).toBeInTheDocument();
+    expect(screen.getByText("Acme Builders, Bug report")).toBeInTheDocument();
+
+    messages = [];
+    await user().click(screen.getByRole("button", { name: "Done with the message from Asha" }));
+    expect(API.put).toHaveBeenCalledWith(`${MESSAGES_URL}/m1/resolve`, {});
+    await waitFor(() => expect(screen.queryByText("Upload fails")).not.toBeInTheDocument());
+  });
 
   it("lists developers waiting for a password, and warns when the number isn't theirs", async () => {
     requests = [

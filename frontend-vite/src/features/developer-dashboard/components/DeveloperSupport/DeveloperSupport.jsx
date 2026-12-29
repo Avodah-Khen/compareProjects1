@@ -1,55 +1,67 @@
 // DeveloperDashboardComponents/DeveloperSupport.jsx
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
    Bug, HelpCircle, Mail, Zap,
   MessageSquare, CheckCircle2,
   Users, FileText, Loader2, Search, ArrowRight, Clock,
 } from "lucide-react";
 import toast from "react-hot-toast";
+import API from "../../../../api/api";
 import { formErrors, supportSchema } from "../../../../utils/formSchemas";
+import { SUPPORT_TOPICS } from "../../supportTopics";
+import { prefersReducedMotion } from "../../property-form/sectionConfig";
 import "./DeveloperSupport.css";
 
 // ── FAQ data ──────────────────────────────────────────────────
 const FAQS = [
   {
+    topic: "start",
     q: "How do I log into the developer dashboard?",
     a: "Your login credentials (username and password) are provided by the CompareProjects admin team when your account is set up. If you haven't received them, contact support below.",
   },
   {
+    topic: "start",
     q: "How do I submit a new property listing?",
-    a: "Go to the 'Sell Property' tab in your dashboard and complete the property form. Once submitted, it will be reviewed by our admin team before going live.",
+    a: "Open 'New listing' in your dashboard and complete the property form. Once submitted, it will be reviewed by our admin team before going live.",
   },
   {
+    topic: "listings",
     q: "How long does property approval take?",
-    a: "Listings are typically reviewed within 1–2 business days. You'll be notified via email once your property is approved or if any changes are required.",
+    a: "Listings are typically reviewed within 1–2 business days. You'll get a notification in your dashboard once your property is approved or if any changes are required.",
   },
   {
+    topic: "listings",
     q: "Why was my listing rejected?",
     a: "If your listing was rejected, you'll receive a reason from our team. Common issues include incomplete details, missing RERA information, or images that don't meet our quality standards.",
   },
   {
+    topic: "listings",
     q: "Can I edit a property after submitting it?",
-    a: "Yes. Go to 'My Properties', find the listing, and click Edit. Any changes will require re-approval before the listing is updated publicly.",
+    a: "Yes. Open 'Listings', find the listing, and click Edit. A live listing goes back for review and is hidden from buyers until it is approved again.",
   },
   {
+    topic: "account",
     q: "How do I reset my password?",
-    a: "Password resets are handled by the admin team. Please email dev@compareprojects.com with your registered username and we'll get it sorted within 24 hours.",
+    a: "Click 'Forgot password?' on the developer sign-in page and send us your username and phone number. Our team will contact you to reset it.",
   },
 ];
 
 // ── Topic cards data ───────────────────────────────────────────
 const TOPICS = [
   {
+    id: "start",
     Icon: Zap,
     title: "Getting Started",
     desc: "Understand how to log in, navigate the dashboard, and submit your first property.",
   },
   {
+    id: "listings",
     Icon: FileText,
     title: "Listings & Approval",
     desc: "Everything about submitting, editing, and getting properties approved.",
   },
   {
+    id: "account",
     Icon: HelpCircle,
     title: "Account & Access",
     desc: "Login help, credential issues, and dashboard access questions.",
@@ -75,6 +87,26 @@ const DeveloperSupport = () => {
   const [form, setForm] = useState({ name: "", email: "", type: "", message: "" });
   const [status, setStatus] = useState("idle"); // idle | loading | success
   const [errors, setErrors] = useState({});
+  const [query, setQuery] = useState("");
+  const [topic, setTopic] = useState(null); // null = every question
+  const faqRef = useRef(null);
+  const contactRef = useRef(null);
+  // On desktop only the dashboard's main area scrolls: scrollIntoView would move
+  // the whole page as well, sidebar included.
+  const scrollTo = ({ current: el }) => {
+    const behavior = prefersReducedMotion() ? "auto" : "smooth";
+    const main = el?.closest(".dashboard-main");
+    if (main && main.scrollHeight > main.clientHeight) {
+      main.scrollTo({ top: main.scrollTop + el.getBoundingClientRect().top - main.getBoundingClientRect().top, behavior });
+    } else el?.scrollIntoView?.({ behavior, block: "start" });
+  };
+
+  const term = query.trim().toLowerCase();
+  const faqs = FAQS.filter((f) => (!topic || f.topic === topic) && `${f.q} ${f.a}`.toLowerCase().includes(term));
+
+  // A search looks through every question, and a topic shows all of its own
+  const search = (value) => { setQuery(value); setTopic(null); };
+  const pickTopic = (id) => { setTopic(id === topic ? null : id); setQuery(""); scrollTo(faqRef); };
 
   const handleSubmit = async (ev) => {
     ev.preventDefault();
@@ -88,7 +120,16 @@ const DeveloperSupport = () => {
     }
     setErrors({});
     setStatus("loading");
-    await new Promise(r => setTimeout(r, 1200));
+    const { type, ...message } = form;
+    try {
+      await API.post("/api/auth/support-messages", { ...message, ...(type && { topic: type }) });
+    } catch (err) {
+      setStatus("idle"); // what they wrote stays in the form
+      const { errors: fields, message: reason } = err.response?.data ?? {};
+      if (fields) setErrors(fields);
+      toast.error((fields || err.response?.status === 429) && reason ? reason : "Couldn't send your message. Please try again.", { id: "developer-support" });
+      return;
+    }
     setStatus("success");
     setForm({ name: "", email: "", type: "", message: "" });
     setTimeout(() => setStatus("idle"), 5000);
@@ -106,16 +147,18 @@ const DeveloperSupport = () => {
         <p className="ds-hero__sub">
           Find answers, submit listings, or reach our team directly.
         </p>
-        <div className="ds-hero__search" role="search">
+        <form className="ds-hero__search" role="search" onSubmit={(e) => { e.preventDefault(); scrollTo(faqRef); }}>
           <Search className="ds-hero__search-icon" size={16} aria-hidden="true" />
           <input
             className="ds-hero__search-input"
             type="search"
             placeholder="Search for answers…"
             aria-label="Search help articles"
+            value={query}
+            onChange={(e) => search(e.target.value)}
           />
-          <button className="ds-hero__search-btn" type="button">Search</button>
-        </div>
+          <button className="ds-hero__search-btn" type="submit">Search</button>
+        </form>
       </div>
 
       <div className="ds-page">
@@ -133,7 +176,7 @@ const DeveloperSupport = () => {
               </p>
             </div>
             <div className="ds-bug-banner__actions">
-              <button className="ds-btn ds-btn--primary" type="button"
+              <button className="ds-btn ds-btn--primary" type="button" onClick={() => scrollTo(contactRef)}
                 style={{ borderRadius: 8, padding: "8px 16px", fontSize: 13 }}>
                 Contact Us
               </button>
@@ -150,14 +193,14 @@ const DeveloperSupport = () => {
             Quick answers to the most common developer questions.
           </p>
           <div className="ds-topics">
-            {TOPICS.map(({ Icon, title, desc }) => (
-              <div className="ds-topic-card" key={title} role="button" tabIndex={0}>
-                <div className="ds-topic-card__icon">
-                  <Icon size={22} strokeWidth={1.6} />
-                </div>
-                <p className="ds-topic-card__title">{title}</p>
-                <p className="ds-topic-card__desc">{desc}</p>
-              </div>
+            {TOPICS.map(({ id, Icon, title, desc }) => (
+              <button type="button" className={`ds-topic-card${id === topic ? " is-active" : ""}`} key={id} aria-pressed={id === topic} onClick={() => pickTopic(id)}>
+                <span className="ds-topic-card__icon">
+                  <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
+                </span>
+                <span className="ds-topic-card__title">{title}</span>
+                <span className="ds-topic-card__desc">{desc}</span>
+              </button>
             ))}
           </div>
         </div>
@@ -165,14 +208,17 @@ const DeveloperSupport = () => {
         <hr className="ds-divider" style={{ marginTop: 48 }} />
 
         {/* ── FAQ ── */}
-        <div className="ds-section">
+        <div className="ds-section" ref={faqRef}>
           <p className="ds-section-label">FAQs</p>
           <h2 className="ds-section-title">Frequently Asked Questions</h2>
           <p className="ds-section-sub">
             Everything you need to know about managing your listings on CompareProjects.
           </p>
+          <p className="ds-faq-none" role="status">
+            {faqs.length === 0 && `No answers match “${query.trim()}”. Try another word, or send us a message below.`}
+          </p>
           <div className="ds-faq-grid">
-            {FAQS.map((item) => (
+            {faqs.map((item) => (
               <FaqItem key={item.q} q={item.q} a={item.a} />
             ))}
           </div>
@@ -181,7 +227,7 @@ const DeveloperSupport = () => {
         <hr className="ds-divider" style={{ marginTop: 48 }} />
 
         {/* ── Contact ── */}
-        <div className="ds-section">
+        <div className="ds-section" ref={contactRef}>
           <div className="ds-contact-layout">
 
             {/* left: info */}
@@ -285,11 +331,7 @@ const DeveloperSupport = () => {
                       style={{ color: form.type ? "var(--ds-ink)" : "var(--ds-hint)" }}
                     >
                       <option value="" disabled>Select a category</option>
-                      <option value="listing">Property listing</option>
-                      <option value="approval">Approval query</option>
-                      <option value="account">Account / login</option>
-                      <option value="bug">Bug report</option>
-                      <option value="other">Other</option>
+                      {SUPPORT_TOPICS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
                     </select>
                   </div>
 
@@ -299,6 +341,7 @@ const DeveloperSupport = () => {
                       id="c-message" className={inputClass("message")}
                       placeholder="Describe your issue or question…"
                       rows={4}
+                      maxLength={2000}
                       value={form.message}
                       onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
                     />

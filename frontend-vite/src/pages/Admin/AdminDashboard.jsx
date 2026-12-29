@@ -12,7 +12,7 @@ import HeroSkyline from "../Home/HomePageComponents/HeroSkyline";
 import adminTheme from "../../features/admin/adminTheme";
 import AdminListings from "../../features/admin/listings/AdminListings";
 import useAdminStatusCounts from "../../features/admin/hooks/useAdminStatusCounts";
-import usePasswordRequests from "../../features/admin/hooks/usePasswordRequests";
+import usePasswordRequests, { useSupportMessages } from "../../features/admin/hooks/usePasswordRequests";
 import { DEVELOPER_DEVICES, unlinkPush } from "../../shared/push/push";
 import "./AdminDashboard.css";
 
@@ -58,9 +58,11 @@ export default function AdminDashboard() {
     ? `Listings, ${pending} waiting for review${pendingEdited ? ` (${pendingEdited} edited)` : ""}`
     : "Listings";
   const passwordRequests = usePasswordRequests().data?.total ?? 0;
+  const supportMessages = useSupportMessages().data?.total ?? 0;
   const developersLabel = [
     "Developers",
     passwordRequests && `${passwordRequests} waiting for a new password`,
+    supportMessages && `${supportMessages} support ${supportMessages === 1 ? "message" : "messages"}`,
   ].filter(Boolean).join(", ");
 
   const logoutMutation = useMutation({
@@ -122,7 +124,7 @@ export default function AdminDashboard() {
           <Tab
             value={TABS.DEVELOPERS}
             aria-label={developersLabel}
-            label={<span>Developers<TabCount value={passwordRequests} /></span>}
+            label={<span>Developers<TabCount value={passwordRequests + supportMessages} /></span>}
           />
           <Tab value={TABS.NOTIFICATIONS} label="Notifications" />
         </Tabs>

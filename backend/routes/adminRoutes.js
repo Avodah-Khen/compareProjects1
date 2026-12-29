@@ -9,6 +9,7 @@ import * as adminController from '../controllers/adminController.js';
 import * as agentAdminController from '../controllers/agentAdminController.js';
 import * as developerAdminController from '../controllers/developerAdminController.js';
 import * as broadcastController from '../controllers/broadcastController.js';
+import { getSupportMessages, resolveSupportMessage } from '../controllers/supportMessageController.js';
 
 router.use(adminActionLimiter);
 
@@ -48,6 +49,8 @@ router.post('/developers/:id/password', protect, isAdmin, developerAdminControll
 router.put('/developers/:id/active', protect, isAdmin, developerAdminController.setActive);
 router.get('/password-requests', protect, isAdmin, developerAdminController.getPasswordRequests);
 router.put('/password-requests/:id/resolve', protect, isAdmin, developerAdminController.resolvePasswordRequest);
+router.get('/support-messages', protect, isAdmin, getSupportMessages);
+router.put('/support-messages/:id/resolve', protect, isAdmin, resolveSupportMessage);
 
 // Messages to everyone, and the audit list of personal ones
 router.get('/broadcasts', protect, isAdmin, broadcastController.getBroadcasts);
