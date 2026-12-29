@@ -11,7 +11,7 @@ export const DEVELOPER_DEVICES = "/api/auth/devices";
 export const devicesUrlFor = (notificationsUrl) => notificationsUrl.replace(/notifications$/, "devices");
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
-const STORAGE_KEY = "pushDevice"; // { token, linkedTo, at, city }
+const STORAGE_KEY = "pushDevice"; // { token, linkedTo, at, city, offers }
 const UNLINKING = "unlinking"; // logged out, but the server may not know yet
 const RESYNC_MS = 24 * 60 * 60 * 1000;
 
@@ -48,8 +48,18 @@ const register = async (devicesUrl) => {
   const { getToken, instance } = await loadMessaging();
   const token = await getToken(instance, { vapidKey: VAPID_KEY, serviceWorkerRegistration });
   const city = readStoredCity();
-  await API.post(devicesUrl, { token, platform: "web", city });
-  save({ token, linkedTo: devicesUrl, at: Date.now(), city });
+  const offers = read()?.offers; // a choice made earlier also goes for a new token
+  await API.post(devicesUrl, { token, platform: "web", city, offers });
+  save({ token, linkedTo: devicesUrl, at: Date.now(), city, offers });
+};
+
+/** Offers and updates from our team, on this browser. On until switched off. */
+export const offersOn = () => read()?.offers !== false;
+
+export const setOffers = async (devicesUrl, offers) => {
+  const { token } = read();
+  await API.post(devicesUrl, { token, platform: "web", offers });
+  save({ ...read(), offers });
 };
 
 /** After choosing another city: admins can send a message to one city only. */

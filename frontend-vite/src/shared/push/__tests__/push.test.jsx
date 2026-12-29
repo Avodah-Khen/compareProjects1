@@ -158,14 +158,30 @@ describe("push", () => {
     expect(API.post).not.toHaveBeenCalled();
   });
 
-  it("the bell offers alerts, and shows nothing once they are on", async () => {
+  it("the bell offers alerts, then a switch for offers alone", async () => {
     await load({ permission: "default" });
     const { default: PushToggle } = await import("../PushToggle");
     render(<PushToggle devicesUrl={push.CUSTOMER_DEVICES} />);
     fireEvent.click(screen.getByRole("button", { name: "Turn on" }));
 
-    await vi.waitFor(() => expect(screen.queryByRole("button")).not.toBeInTheDocument());
+    const offers = await screen.findByRole("switch", { name: "Offers and updates" });
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
     expect(toast.success).toHaveBeenCalled();
     expect(API.post).toHaveBeenCalledWith("/api/customers/devices", expect.anything());
+
+    expect(offers).toBeChecked();
+    API.post.mockRejectedValueOnce(new Error("offline"));
+    fireEvent.click(offers);
+    await vi.waitFor(() => expect(toast.error).toHaveBeenCalled());
+    expect(offers).toBeChecked(); // not saved, so not shown as saved
+
+    fireEvent.click(offers);
+    await vi.waitFor(() => expect(offers).not.toBeChecked());
+    expect(API.post).toHaveBeenLastCalledWith("/api/customers/devices", { token: "tok-1", platform: "web", offers: false });
+
+    // The choice goes along with the next login on this browser
+    await push.syncPush(push.DEVELOPER_DEVICES);
+    expect(API.post).toHaveBeenLastCalledWith("/api/auth/devices", expect.objectContaining({ offers: false }));
+    expect(push.offersOn()).toBe(false);
   });
 });
