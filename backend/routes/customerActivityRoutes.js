@@ -15,7 +15,7 @@ import { withoutExactSpotForIndividuals } from '../constants/propertyProjections
 router.use(customerActionLimiter);
 
 // developerName + listedBy: the card says "Contact Builder/Owner/Agent".
-const PROPERTY_CARD_FIELDS = 'title price coverImage locality city propertyType bhk developerName listedBy';
+const PROPERTY_CARD_FIELDS = 'title price coverImage locality city propertyType bhk developerName listedBy metadata.moderation.verifiedAt';
 // Everything the /compare page tabs and frontend compareScoring.js read. Safe to be
 // wide: the compare list is capped at 4 docs, fetched by _id.
 const COMPARE_PROPERTY_FIELDS = [
@@ -26,7 +26,7 @@ const COMPARE_PROPERTY_FIELDS = [
   'bathrooms balconies parkings floor totalFloors wing tower phase',
   'furnishing facing ageOfProperty unitsAvailable',
   'state city locality pincode address landmarks mapLink showExactLocation',
-  'metadata.analytics.popularityScore',
+  'metadata.analytics.popularityScore metadata.moderation.verifiedAt',
 ].join(' ');
 const DEFAULT_HEART_PAGE_SIZE = 20;
 const MAX_HEART_PAGE_SIZE = 50; // don't trust the client's ?heartLimit either

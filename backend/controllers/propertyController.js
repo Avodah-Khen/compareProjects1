@@ -138,6 +138,7 @@ const UNIT_PROJECTION = {
   wing:       '$wing',
   tower:      '$tower',
   phase:      '$phase',
+  verifiedAt: '$metadata.moderation.verifiedAt', // each unit has its own mark
   image:      { $ifNull: ['$coverImage.thumbnail', '$coverImage.url'] },
 };
 
@@ -324,7 +325,7 @@ const getDevelopers = asyncHandler(async (req, res) => {
 const FEATURED_FIELDS =
   'title city locality price bhk furnishing area reraDate coverImage ' +
   'pricePerSqft slug developerName propertyType galleryImages reraNumber ' +
-  'possessionStatus description listedBy projectName';
+  'possessionStatus description listedBy projectName metadata.moderation.verifiedAt';
 
 /**
  * GET /api/properties/featured
@@ -367,7 +368,7 @@ const getRecentProperties = asyncHandler(async (req, res) => {
     .select(
       'title city locality price bhk furnishing area coverImage ' +
       'developerName propertyType slug createdAt ' +
-      'listedBy projectName possessionStatus'
+      'listedBy projectName possessionStatus metadata.moderation.verifiedAt'
     )
     .sort({ createdAt: -1 })
     .limit(limit)

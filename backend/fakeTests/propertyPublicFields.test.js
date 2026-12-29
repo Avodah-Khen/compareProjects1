@@ -57,7 +57,8 @@ function expectNoPrivateData(property) {
   for (const field of PRIVATE_FIELDS) {
     expect(property, `"${field}" must not be public`).not.toHaveProperty(field);
   }
-  expect(property.metadata?.moderation).toBeUndefined();
+  // Only the "Verified" date may show, never the notes or who checked it
+  expect(Object.keys(property.metadata?.moderation ?? {}).filter((key) => key !== "verifiedAt")).toEqual([]);
   expect(property.metadata?.marketing).toBeUndefined();
 
   // Belt and braces: the values must not appear anywhere in the payload.
