@@ -6,6 +6,7 @@
 import mongoose from 'mongoose';
 import asyncHandler from 'express-async-handler';
 import * as accounts from '../services/developerAccountService.js';
+import { listOpenRequests, resolveRequest } from '../services/passwordRequestService.js';
 import { activeSchema, newDeveloperSchema } from '../validators/requestValidators.js';
 import { invalidatePropertyCaches } from '../utils/propertyCache.js';
 import logger from '../utils/logger.js';
@@ -82,4 +83,23 @@ export const setActive = asyncHandler(async (req, res) => {
   if (listings) invalidatePropertyCaches();
   audit(active ? 'Developer reactivated' : 'Developer deactivated', req, user, { listings });
   res.json({ success: true, listings });
+});
+
+// GET /api/admin/password-requests — open "Forgot password?" requests
+export const getPasswordRequests = asyncHandler(async (req, res) => {
+  res.set('Cache-Control', 'no-store').json({ success: true, ...(await listOpenRequests()) });
+});
+
+// PUT /api/admin/password-requests/:id/resolve
+export const resolvePasswordRequest = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    res.status(400);
+    throw new Error('Invalid request id');
+  }
+  if (!(await resolveRequest(req.params.id))) {
+    res.status(404);
+    throw new Error('Request not found');
+  }
+  logger.info('Password request resolved', { adminId: String(req.user._id), requestId: req.params.id });
+  res.json({ success: true });
 });

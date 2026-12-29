@@ -46,6 +46,8 @@ router.get('/developers', protect, isAdmin, developerAdminController.getDevelope
 router.post('/developers', protect, isAdmin, developerAdminController.addDeveloper);
 router.post('/developers/:id/password', protect, isAdmin, developerAdminController.resetPassword);
 router.put('/developers/:id/active', protect, isAdmin, developerAdminController.setActive);
+router.get('/password-requests', protect, isAdmin, developerAdminController.getPasswordRequests);
+router.put('/password-requests/:id/resolve', protect, isAdmin, developerAdminController.resolvePasswordRequest);
 
 // Messages to everyone, and the audit list of personal ones
 router.get('/broadcasts', protect, isAdmin, broadcastController.getBroadcasts);

@@ -24,8 +24,7 @@ export const createPasswordResetRequest = asyncHandler(async (req, res) => {
     logger.warn('Password reset request for an unknown username'); // username not logged
   }
 
-  // TODO: call your existing notificationService (Resend/MSG91) here so this
-  // hits your inbox/phone immediately instead of requiring a manual DB check.
+  // Admins see it in the Developers tab (services/passwordRequestService.js).
 
   res.status(200).json({
     message: "Thanks — we've received your request and will contact you shortly.",

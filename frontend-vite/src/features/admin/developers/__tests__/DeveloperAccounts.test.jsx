@@ -11,6 +11,8 @@ vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 const acme = { _id: "d1", displayName: "Acme Builders", companyName: "Acme Pvt Ltd", username: "acme", phone: "+919800000000", isActive: true, createdAt: "2026-12-01" };
 const URL = "/api/admin/developers";
+const REQUESTS_URL = "/api/admin/password-requests";
+let requests = [];
 
 const renderTab = () => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
@@ -22,7 +24,9 @@ const user = () => userEvent.setup({ delay: null });
 describe("DeveloperAccounts (admin Developers tab)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    API.get.mockImplementation((_, { params }) => {
+    requests = [];
+    API.get.mockImplementation((url, { params } = {}) => {
+      if (url === REQUESTS_URL) return Promise.resolve({ data: { data: requests, total: requests.length } });
       const data = params.status === "active" ? [acme] : [{ ...acme, _id: "d2", displayName: "Old Homes", isActive: false }];
       return Promise.resolve({ data: { data, total: 1 } });
     });
@@ -51,6 +55,26 @@ describe("DeveloperAccounts (admin Developers tab)", () => {
     await u.click(within(login).getByRole("button", { name: "I've copied it" }));
     await waitFor(() => expect(screen.queryByText("one-time-pass")).not.toBeInTheDocument());
     expect(JSON.stringify(client.getQueryCache().getAll().map((q) => q.state.data))).not.toContain("one-time-pass");
+  }, 15000);
+
+  it("lists developers waiting for a password, and warns when the number isn't theirs", async () => {
+    requests = [
+      { _id: "r1", username: "acme", phone: "9111111111", note: "Locked out", createdAt: "2026-12-20", developer: acme, phoneMatches: false },
+      { _id: "r2", username: "nobody", phone: "9222222222", createdAt: "2026-12-20", developer: null, phoneMatches: false },
+    ];
+    renderTab();
+    const u = user();
+    const section = await screen.findByRole("region", { name: "Password requests (2)" });
+    expect(within(section).getByText("Not the number we have. Call +919800000000 instead.")).toBeInTheDocument();
+    expect(within(section).getByText("No developer has this username.")).toBeInTheDocument();
+    expect(within(section).queryByRole("button", { name: /New password for nobody/ })).not.toBeInTheDocument();
+
+    requests = [requests[0]];
+    await u.click(within(section).getByRole("button", { name: /Done with nobody/ }));
+    expect(API.put).toHaveBeenCalledWith(`${REQUESTS_URL}/r2/resolve`, {});
+    await screen.findByText("Password requests (1)");
+    await u.click(screen.getByRole("button", { name: /New password for acme/ }));
+    expect(await screen.findByRole("dialog", { name: "New password for Acme Builders?" })).toBeInTheDocument();
   });
 
   it("marks the field the server refused", async () => {

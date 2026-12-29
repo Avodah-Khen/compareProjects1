@@ -87,6 +87,8 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | POST | /api/admin/developers | routes/adminRoutes.js:46 | protect + isAdmin | admin | body (displayName, username, companyName, email, phone) | User; the password is only in this answer | yes |
 | POST | /api/admin/developers/:id/password | routes/adminRoutes.js:47 | protect + isAdmin | admin | params | User (signs them out everywhere) | yes |
 | PUT | /api/admin/developers/:id/active | routes/adminRoutes.js:48 | protect + isAdmin | admin | params, body (active) | User, Property (hides or restores their live listings) | yes |
+| GET | /api/admin/password-requests | routes/adminRoutes.js | protect + isAdmin | admin | — | PasswordResetRequest, User | no |
+| PUT | /api/admin/password-requests/:id/resolve | routes/adminRoutes.js | protect + isAdmin | admin | params | PasswordResetRequest | yes |
 | GET | /api/admin/broadcasts | routes/adminRoutes.js | protect + isAdmin | admin | query (page) | Broadcast, User (populate) | no |
 | GET | /api/admin/broadcasts/audience | routes/adminRoutes.js | protect + isAdmin | admin | query (city, at) | Device (counts, cities), Broadcast (same day) | no |
 | POST | /api/admin/broadcasts | routes/adminRoutes.js | protect + isAdmin | admin | body (title, body, link, audience, city, sendAt, showPhoto, requestId) | Broadcast, Device, Property (photo); sends push now or at sendAt | yes |

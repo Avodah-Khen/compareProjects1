@@ -12,6 +12,7 @@ import HeroSkyline from "../Home/HomePageComponents/HeroSkyline";
 import adminTheme from "../../features/admin/adminTheme";
 import AdminListings from "../../features/admin/listings/AdminListings";
 import useAdminStatusCounts from "../../features/admin/hooks/useAdminStatusCounts";
+import usePasswordRequests from "../../features/admin/hooks/usePasswordRequests";
 import { DEVELOPER_DEVICES, unlinkPush } from "../../shared/push/push";
 import "./AdminDashboard.css";
 
@@ -22,6 +23,8 @@ const AdminNotifications = lazy(() => import("../../features/admin/notifications
 
 const TAB_SLIDE_MS = 320; // Material UI moves the tab highlight in 300ms
 const TABS = { LISTINGS: "listings", AGENTS: "agents", DEVELOPERS: "developers", NOTIFICATIONS: "notifications" };
+
+const TabCount = ({ value }) => (value > 0 ? <span className="admin-tab-count">{value > 99 ? "99+" : value}</span> : null);
 
 export default function AdminDashboard() {
   const queryClient = useQueryClient();
@@ -54,6 +57,11 @@ export default function AdminDashboard() {
   const listingsLabel = pending
     ? `Listings, ${pending} waiting for review${pendingEdited ? ` (${pendingEdited} edited)` : ""}`
     : "Listings";
+  const passwordRequests = usePasswordRequests().data?.total ?? 0;
+  const developersLabel = [
+    "Developers",
+    passwordRequests && `${passwordRequests} waiting for a new password`,
+  ].filter(Boolean).join(", ");
 
   const logoutMutation = useMutation({
     mutationFn: () => Promise.all([API.post("/api/auth/logout"), unlinkPush(DEVELOPER_DEVICES)]),
@@ -106,12 +114,16 @@ export default function AdminDashboard() {
             label={
               <span>
                 Listings
-                {pending > 0 && <span className="admin-tab-count">{pending > 99 ? "99+" : pending}</span>}
+                <TabCount value={pending} />
               </span>
             }
           />
           <Tab value={TABS.AGENTS} label="Agents" />
-          <Tab value={TABS.DEVELOPERS} label="Developers" />
+          <Tab
+            value={TABS.DEVELOPERS}
+            aria-label={developersLabel}
+            label={<span>Developers<TabCount value={passwordRequests} /></span>}
+          />
           <Tab value={TABS.NOTIFICATIONS} label="Notifications" />
         </Tabs>
 
