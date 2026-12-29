@@ -51,6 +51,8 @@ const protectCustomer = async (req, res, next) => {
     req.customer = customer;
     // The number they sign in with by OTP, when they do. Only Firebase can change it.
     req.signInPhone = decoded.phone_number ?? null;
+    // When they last proved who they are (password or code), in seconds
+    req.signedInAt = decoded.auth_time ?? 0;
     next();
   } catch (err) {
     // The token was valid but the DB lookup failed: a server problem, not a

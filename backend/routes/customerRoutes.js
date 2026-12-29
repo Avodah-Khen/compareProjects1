@@ -20,6 +20,7 @@ import { registerDevice } from '../controllers/deviceController.js';
 import { createAppCustomerLead } from '../controllers/leadController.js';
 import requireFirebaseUser from '../middleware/requireFirebaseUser.js';
 import { recordSourceOf } from '../utils/recordSource.js';
+import { deleteCustomerAccount } from '../services/customerAccountService.js';
 
 // Any Firebase token problem (expired, revoked, malformed, wrong project) is the
 // client's to fix by signing in again — a 401, not a 500. Mongo errors also have
@@ -246,6 +247,25 @@ router.put('/me', customerActionLimiter, protectCustomer, async (req, res, next)
       { new: true, runValidators: true }
     );
     res.json({ success: true, customer: customerResponse(customer, req.signInPhone) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Deletes the account for good, listings included. Only soon after signing in, so
+// a phone or computer left open isn't enough to do it.
+const DELETE_SIGN_IN_MAX_AGE_SECONDS = 10 * 60;
+router.delete('/me', customerActionLimiter, protectCustomer, async (req, res, next) => {
+  try {
+    if (Date.now() / 1000 - req.signedInAt > DELETE_SIGN_IN_MAX_AGE_SECONDS) {
+      return res.status(403).json({
+        code: 'RECENT_LOGIN_REQUIRED',
+        message: 'For your security, log out and log in again, then delete your account within 10 minutes.',
+      });
+    }
+    const listings = await deleteCustomerAccount(req.customer);
+    logger.info('Customer deleted their account', { customerId: String(req.customer._id), listings });
+    res.json({ success: true });
   } catch (err) {
     next(err);
   }

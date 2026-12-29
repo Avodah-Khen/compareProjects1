@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import toast from "react-hot-toast";
 import { reauthenticateWithCredential, verifyBeforeUpdateEmail } from "firebase/auth";
 import API from "../../../../../api/api";
@@ -9,7 +10,7 @@ import { CustomerAuth } from "../../../../../config/firebase";
 import { enablePush, pushStatus } from "../../../../../shared/push/push";
 import SettingsTab from "../SettingsTab";
 
-vi.mock("../../../../../api/api", () => ({ default: { put: vi.fn() } }));
+vi.mock("../../../../../api/api", () => ({ default: { put: vi.fn(), delete: vi.fn() } }));
 vi.mock("../../../../../config/firebase", () => ({ CustomerAuth: { currentUser: null } }));
 vi.mock("firebase/auth", () => ({ EmailAuthProvider: { credential: (...args) => args }, reauthenticateWithCredential: vi.fn(), verifyBeforeUpdateEmail: vi.fn(), updatePassword: vi.fn(), signOut: vi.fn() }));
 vi.mock("../../../../../shared/push/push", () => ({ CUSTOMER_DEVICES: "/api/customers/devices", enablePush: vi.fn(), pushErrorText: () => "no", pushStatus: vi.fn(), unlinkPush: vi.fn() }));
@@ -17,8 +18,9 @@ vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() 
 
 const asha = { customerName: "Asha", customerEmail: "asha@example.com", customerPhone: "+919876543210" };
 const updateProfile = vi.fn();
+const logout = vi.fn(() => Promise.resolve());
 const renderTab = (currentUser = asha, section) =>
-  render(<AuthContext.Provider value={{ currentUser, updateProfile }}><SettingsTab initialSection={section} /></AuthContext.Provider>);
+  render(<MemoryRouter><AuthContext.Provider value={{ currentUser, updateProfile, logout }}><SettingsTab initialSection={section} /></AuthContext.Provider></MemoryRouter>);
 const user = () => userEvent.setup({ delay: null });
 const saveButton = () => screen.getByRole("button", { name: "Save Changes" });
 
@@ -123,6 +125,48 @@ describe("SettingsTab change email", () => {
     CustomerAuth.currentUser = { phoneNumber: "+919876543210", email: null };
     renderTab({ ...asha, customerEmail: undefined }, "security");
     expect(screen.queryByLabelText("New Email")).not.toBeInTheDocument();
+  });
+});
+
+describe("SettingsTab delete account", () => {
+  const firebaseUser = { email: "asha@example.com" };
+  const openForm = (u) => u.click(screen.getByRole("button", { name: "Delete My Account" }));
+  const confirm = (u) => u.click(screen.getByRole("button", { name: "Delete For Good" }));
+  beforeEach(() => {
+    vi.clearAllMocks();
+    CustomerAuth.currentUser = firebaseUser;
+  });
+
+  it("deletes only after the right password, then logs out", async () => {
+    API.delete.mockResolvedValue({ data: { success: true } });
+    renderTab(asha, "security");
+    const u = user();
+    await openForm(u);
+    await confirm(u);
+    expect(toast.error).toHaveBeenCalledWith("Enter your current password.");
+
+    reauthenticateWithCredential.mockRejectedValueOnce({ code: "auth/invalid-credential" });
+    await u.type(screen.getByLabelText("Enter your password to confirm"), "secret");
+    await confirm(u);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Current password is incorrect."));
+    expect(API.delete).not.toHaveBeenCalled();
+
+    await confirm(u);
+    await waitFor(() => expect(logout).toHaveBeenCalled());
+    expect(reauthenticateWithCredential).toHaveBeenLastCalledWith(firebaseUser, ["asha@example.com", "secret"]);
+    expect(API.delete).toHaveBeenCalledWith("/api/customers/me");
+  });
+
+  it("keeps the person signed in when the server refuses, and says why", async () => {
+    API.delete.mockRejectedValue({ response: { status: 403, data: { code: "RECENT_LOGIN_REQUIRED", message: "Log in again" } } });
+    renderTab(asha, "security");
+    const u = user();
+    await openForm(u);
+    await u.type(screen.getByLabelText("Enter your password to confirm"), "secret");
+    await confirm(u);
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Log in again"));
+    expect(logout).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Delete For Good" })).toBeEnabled();
   });
 });
 

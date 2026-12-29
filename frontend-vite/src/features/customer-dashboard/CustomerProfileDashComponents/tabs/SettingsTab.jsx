@@ -8,6 +8,7 @@ import { CustomerAuth } from "../../../../config/firebase";
 import API from "../../../../api/api";
 import { changeEmailSchema, changePasswordSchema, customerProfileSchema, firstFormError, formErrors } from "../../../../utils/formSchemas";
 import toastError from "../../../../utils/toastError";
+import DeleteAccount from "./DeleteAccount";
 import { CUSTOMER_DEVICES, enablePush, pushErrorText, pushStatus } from "../../../../shared/push/push";
 
 const SETTINGS_TABS = [
@@ -382,16 +383,7 @@ const SettingsTab = ({ initialSection = "account" }) => {
 
             <div className="settings-divider" />
 
-            <div className="settings-section danger-zone">
-              <h4 className="danger-title">Danger Zone</h4>
-              <p>Permanently delete your account and all associated data. This action cannot be undone.</p>
-              <button
-                className="btn-danger"
-                onClick={() => toast.error("Please contact support to delete your account.")}
-              >
-                Delete My Account
-              </button>
-            </div>
+            <DeleteAccount passwordErrors={PASSWORD_ERRORS} />
           </div>
         );
 
