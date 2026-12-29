@@ -55,7 +55,7 @@ const FAQS = [
   { id: "change-password", topic: "account", q: "How do I change my password?",
     a: "Buyers and agents can change it in their profile, under Settings. Developers should contact us." },
   { id: "delete-account", topic: "account", q: "How do I delete my account and data?",
-    a: `Email ${CONTACT.email} from the email address on your account and ask us to delete it. We'll delete your account, your profile and your enquiries.` },
+    a: `Buyers and agents can do it in their profile, under Settings and then Security. Your account, profile, shortlist and listings are deleted at once and can't be brought back. To have your enquiries deleted too, or if you're a developer, email ${CONTACT.email}.` },
 
   // Home loans
   { id: "loan-offers", topic: "loans", q: "Where can I see home loan offers?",
