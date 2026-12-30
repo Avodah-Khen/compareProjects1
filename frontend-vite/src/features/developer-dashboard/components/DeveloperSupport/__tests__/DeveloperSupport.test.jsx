@@ -14,7 +14,7 @@ const fill = async (u) => {
   await u.selectOptions(screen.getByLabelText("Category"), "bug");
   await u.type(screen.getByLabelText("Message"), "Upload fails");
 };
-const send = (u) => u.click(screen.getByRole("button", { name: /Send Message/ }));
+const send = (u) => u.click(screen.getByRole("button", { name: /Send message/ }));
 
 describe("DeveloperSupport", () => {
   beforeEach(() => vi.clearAllMocks());
