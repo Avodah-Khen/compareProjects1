@@ -54,6 +54,16 @@ const ALL_TABS = [
 
 ];
 
+// Tells the CSS how tall the sidebar is, so a tall one can stick by its last row
+const trackSidebarHeight = (el) => {
+  if (!el || typeof ResizeObserver === 'undefined') return undefined;
+  const observer = new ResizeObserver(() => {
+    el.style.setProperty('--pp-sidebar-height', `${el.offsetHeight}px`);
+  });
+  observer.observe(el);
+  return () => observer.disconnect();
+};
+
 function PropertyPage() {
   const { id } = useParams();
 
@@ -421,7 +431,7 @@ function PropertyPage() {
         </main>
 
         {/* ═══════════════ SIDEBAR ═══════════════════ */}
-        <aside className="pp-sidebar" aria-label="Enquiry">
+        <aside className="pp-sidebar" ref={trackSidebarHeight} aria-label="Enquiry">
 
           <ContactFormm property={property} />
 

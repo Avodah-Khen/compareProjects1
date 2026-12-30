@@ -4,7 +4,8 @@
   grid-template-columns: 2fr 1fr;
   grid-template-rows: 1fr 1fr;
   gap: var(--space-3);
-  height: clamp(320px, 34vw, 500px);
+  /* 325px: header and breadcrumbs above, name and location below, so both show without scrolling */
+  height: clamp(220px, min(34vw, 100svh - 325px), 500px);
   margin-bottom: var(--space-4);
 }
 
@@ -67,7 +68,7 @@
   .gallery-section--1,
   .gallery-section--2 { grid-template: auto auto / 1fr 1fr; }
 
-  .gallery-section .main-image { grid-row: auto; grid-column: 1 / -1; height: clamp(230px, 56vw, 340px); border-radius: var(--radius-lg); }
+  .gallery-section .main-image { grid-row: auto; grid-column: 1 / -1; height: clamp(150px, min(max(230px, 56vw), 100svh - 497px), 340px); border-radius: var(--radius-lg); }
   .gallery-section--0 .main-image { height: 260px; }
   .thumbnail { height: clamp(110px, 27vw, 180px); border-radius: var(--radius-md); }
   .gallery-section--1 .thumbnail { grid-column: 1 / -1; }

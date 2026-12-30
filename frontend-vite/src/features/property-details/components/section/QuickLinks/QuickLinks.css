@@ -45,10 +45,64 @@ body:has(.quick-action-bar) { padding-bottom: calc(var(--compare-bar-height, 0px
   .quick-action-btn { flex: 1; flex-direction: column; gap: 2px; min-height: 52px; padding: 0; border-radius: var(--radius-md); font-size: var(--text-xs); }
 }
 
-/* Beside the sidebar: centred on the content, so it never covers the form
-   (half of the 360px sidebar and its gap) */
+/* Desktop: upright at the middle of the left edge, in the page's empty margin (42px and up),
+   so only icons fit. The name slides out on hover or focus. */
 @media (min-width: 1061px) {
-  .quick-action-bar { left: calc(50% - 188px); }
+  .quick-action-bar {
+    top: 50%;
+    bottom: auto;
+    left: 0;
+    flex-direction: column;
+    padding: var(--space-1) 0;
+    border-left: 0;
+    border-radius: 0 var(--radius-md) var(--radius-md) 0;
+    transform: translateY(-50%);
+  }
+
+  body:has(.quick-action-bar) { padding-bottom: var(--compare-bar-height, 0); }
+
+  .quick-action-btn {
+    position: relative;
+    width: 42px;
+    padding: 0;
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  }
+}
+
+@media (min-width: 1061px) and (max-width: 1599px) {
+  .quick-action-btn span {
+    position: absolute;
+    left: calc(100% + var(--space-2));
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-full);
+    background: var(--color-primary-deep);
+    box-shadow: var(--shadow-md);
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--space-2)));
+    transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+    pointer-events: none;
+  }
+
+  .quick-action-btn:hover span,
+  .quick-action-btn:focus-visible span {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Large screens have a wide margin: the name stays under its icon */
+@media (min-width: 1600px) {
+  .quick-action-btn {
+    flex-direction: column;
+    gap: var(--space-1);
+    width: 76px;
+    min-height: 60px;
+    font-size: var(--text-xs);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quick-action-btn span { transition: none; }
 }
 
 /* ── Pop-up ── */
