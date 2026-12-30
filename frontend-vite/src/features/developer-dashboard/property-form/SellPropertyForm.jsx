@@ -381,7 +381,9 @@ const SellPropertyForm = ({
             </div>
 
             <aside className="spf-rail" aria-label="Preview and progress">
-              <BuyerPreview saved={formData} />
+              <div className="spf-rail__preview">
+                <BuyerPreview saved={formData} />
+              </div>
               <PublishChecklist sections={sections} onOpen={goTo} />
             </aside>
           </div>

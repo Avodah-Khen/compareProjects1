@@ -1,203 +1,48 @@
-/* DashboardNav.css
-   Scoped under .dnav. Colours, fonts and sizes from styles/tokens.css
-   (single source). Flat: 1px borders, no shadows. */
-
-.dnav {
-  display: flex;
-  flex-direction: column;
-  width: var(--sidebar-width, 232px);
-  flex-shrink: 0;
-  background: var(--color-surface);
-  border-right: 1px solid var(--color-line);
-  font-family: var(--font-body, "Plus Jakarta Sans", system-ui, sans-serif);
-  color: var(--color-ink);
-  box-sizing: border-box;
-}
-
-/* ── Brand ───────────────────────────────────────────────────────────────── */
-.dnav__top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-4) var(--space-4);
-}
-
-.dnav__brand {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.dnav__brand-name {
-  font-family: var(--font-heading, "Onest", system-ui, sans-serif);
-  font-size: var(--text-lg, 1.125rem);
-  font-weight: var(--weight-semibold);
-  white-space: nowrap;
-}
+/* DashboardNav.css: what the developer menu adds to the shared sidebar look
+   (psb- classes, ProfileSidebar.css). Tokens only. */
 
 .dnav__bell { margin-left: auto; }
 
 /* The sidebar is narrow: the panel opens over the page, to the right */
-@media (min-width: 769px) {
+@media (min-width: 961px) {
   .dnav__bell .notif__panel {
     right: auto;
     left: 0;
   }
 }
 
-.dnav__menu-btn {
-  display: none; /* phone only */
-}
-
-/* ── Menu ────────────────────────────────────────────────────────────────── */
-.dnav__menu {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-height: 0;
-}
-
-.dnav__menu nav {
-  flex: 1;
-  overflow-y: auto;
-  padding: var(--space-2) var(--space-3);
-}
-
-.dnav__list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dnav__item {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 100%;
-  min-height: var(--control-height, 44px);
-  padding: 0 var(--space-3);
-  border: 0;
-  border-radius: var(--radius-sm, 8px);
-  background: none;
-  font: inherit;
-  font-size: var(--text-body, 0.9375rem);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
-  text-align: left;
-  cursor: pointer;
-}
-.dnav__item:hover {
-  background: var(--color-bg-page);
-  color: var(--color-ink);
-}
-.dnav__item.is-active {
-  background: var(--color-surface-tint-strong);
-  color: var(--color-primary-dark);
-  font-weight: var(--weight-semibold);
-}
-
-/* ── Account ─────────────────────────────────────────────────────────────── */
-.dnav__account {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-4);
-  border-top: 1px solid var(--color-line);
-}
-
-.dnav__avatar {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-full, 999px);
-  background: var(--color-surface-tint-strong);
-  color: var(--color-primary-dark);
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: var(--weight-semibold);
-}
-
-.dnav__name {
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: var(--weight-semibold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.dnav__role {
-  margin: 0;
-  font-size: var(--text-help, 0.8125rem);
-  color: var(--color-ink-muted);
-}
+/* Not a button here: only the sign-out icon in it is */
+.dnav__account:hover { background: var(--color-on-dark-fill); }
 
 .dnav__signout {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-height: var(--control-height, 44px);
-  margin-top: var(--space-2);
-  padding: 0 var(--space-3);
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
   border: 0;
-  border-radius: var(--radius-sm, 8px);
-  background: none;
-  font: inherit;
-  font-size: var(--text-sm, 0.875rem);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink-muted);
-  cursor: pointer;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-on-dark-muted);
 }
-.dnav__signout:hover {
-  background: var(--color-bg-page);
-  color: var(--color-ink);
-}
+.dnav__signout:hover { background: var(--color-on-dark-line); color: var(--color-on-dark); }
 
-.dnav :where(button):focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+/* Tablet and phone: account, bell and "New listing" in one row, the menu under it */
+@media (max-width: 960px) {
+  /* static: the notification panel is as wide as the whole card, not the bell */
+  .dnav .psb-head { position: static; display: flex; order: 1; }
+  .dnav .psb-title { display: none; }
 }
 
-/* ── Phone: top menu bar ─────────────────────────────────────────────────── */
-@media (max-width: 768px) {
-  .dnav {
-    width: 100%;
-    border-right: 0;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .dnav__top {
-    position: relative; /* the notification panel is as wide as this bar */
-    padding: var(--space-3) var(--space-4);
-  }
-
-  .dnav__menu-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    min-height: var(--control-height, 44px);
-    padding: 0 var(--space-3);
-    border: 1px solid var(--color-line-strong);
-    border-radius: var(--radius-sm, 8px);
-    background: var(--color-surface);
-    font: inherit;
-    font-size: var(--text-sm, 0.875rem);
-    font-weight: var(--weight-medium);
-    color: var(--color-ink);
-    cursor: pointer;
-  }
-
-  .dnav__menu {
-    display: none;
-    border-top: 1px solid var(--color-line);
-  }
-  .dnav__menu.is-open {
-    display: flex;
+/* Phone: the space goes to the company name, on up to two lines */
+@media (max-width: 480px) {
+  .dnav .psb-pill-text span { display: none; }
+  .dnav .psb-pill-text strong {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-height: 1.25;
+    white-space: normal;
   }
 }
