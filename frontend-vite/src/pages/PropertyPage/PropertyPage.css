@@ -34,8 +34,7 @@ html:has(.pp-root) body { background: none; }
 .pp-content { flex: 1; min-width: 0; }
 
 /* ── Loading and errors ── */
-.pp-loading,
-.pp-state {
+.pp-loading {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -56,8 +55,6 @@ html:has(.pp-root) body { background: none; }
 }
 
 @keyframes pp-spin { to { transform: rotate(360deg); } }
-
-.pp-state--error { color: var(--color-error-text); }
 
 /* ── Hero: navy panel with the skyline ── */
 .pd-hero {

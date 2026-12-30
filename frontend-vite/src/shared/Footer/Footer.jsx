@@ -19,7 +19,6 @@ const COMPANY_LINKS = [
   { label: "About us",        href: "/#about" },
   { label: "News",            href: "/property-guide" },
   { label: "Testimonials",    href: "/#testimonials" },
-  { label: "For developers",  href: "/developer" },
   { label: "Developer login", href: "/login" },
   { label: "Sitemap",         href: "/sitemap.xml" },
 ];
@@ -28,7 +27,7 @@ const CONTACT_LINKS = [
   { label: "+91 99999 99999",         href: "tel:+919999999999",              Icon: Phone },
   { label: "info@compareprojects.in", href: "mailto:info@compareprojects.in", Icon: Mail },
   { label: "Mumbai, Maharashtra",                                              Icon: MapPin },
-  { label: "Support & Help",          href: "/#contact",                      Icon: LifeBuoy },
+  { label: "Support & Help",          href: "/supportHelp",                     Icon: LifeBuoy },
 ];
 
 // Only links with a confirmed `href` render. Fill these in once the company's

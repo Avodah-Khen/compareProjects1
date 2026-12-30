@@ -7,6 +7,7 @@ describe("Footer", () => {
     render(<Footer />);
     expect(screen.getByRole("link", { name: "About us" })).toHaveAttribute("href", "/#about");
     expect(screen.getByRole("link", { name: "Privacy policy" })).toHaveAttribute("href", "/privacy-policy");
+    expect(screen.getByRole("link", { name: "Support & Help" })).toHaveAttribute("href", "/supportHelp");
     expect(screen.getByRole("link", { name: "+91 99999 99999" })).toHaveAttribute("href", "tel:+919999999999");
   });
 
