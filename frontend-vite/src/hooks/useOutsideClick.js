@@ -9,6 +9,10 @@ export function useOutsideClick(isActive, refs, onClose) {
       // Closing a toast (shared/Toasts) must not also close the popup behind it.
       if (e.target.closest?.(".site-toast")) return;
 
+      // Dragging the page's scrollbar is scrolling, not a click elsewhere.
+      const page = document.documentElement;
+      if (e.target === page && e.clientX >= page.clientWidth) return;
+
       const clickedInside = refs.some(
         (ref) => ref.current && ref.current.contains(e.target)
       );

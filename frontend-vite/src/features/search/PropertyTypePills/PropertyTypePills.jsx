@@ -1,5 +1,5 @@
 import React, { useMemo, useCallback, useState, useRef } from "react";
-import { Home, ChevronDown, ChevronUp, Check } from "lucide-react";
+import { Home, ChevronDown, Check } from "lucide-react";
 import { PROPERTY_TYPE_CONFIG } from "../../../assests/constants/propertyTypeConfig";
 import { useOutsideClick } from "../../../hooks/useOutsideClick";
 import { useEscapeKey } from "../../../hooks/useEscapeKey";
@@ -58,28 +58,29 @@ const PropertyTypePills = ({ valueMap, onChange, emptyLabel = "Property type" })
       >
         <Home size={18} className="ptp-trigger-icon" aria-hidden="true" />
         <span className="ptp-trigger-label">{summaryLabel}</span>
-        {open ? <ChevronUp size={16} className="ptp-trigger-chevron" aria-hidden="true" /> : <ChevronDown size={16} className="ptp-trigger-chevron" aria-hidden="true" />}
+        <ChevronDown size={16} className="ptp-trigger-chevron" aria-hidden="true" />
       </button>
 
-      {open && (
-        <div className="ptp-panel">
-          {sections.map((section) => {
-            const currentValue = Array.isArray(valueMap[section.target]) ? valueMap[section.target] : [];
-            const expanded = expandedKey === section.key;
+      {/* Always in the page, so it can also animate while closing */}
+      <div className="ptp-panel" hidden={!open}>
+        {sections.map((section) => {
+          const currentValue = Array.isArray(valueMap[section.target]) ? valueMap[section.target] : [];
+          const expanded = expandedKey === section.key;
 
-            return (
-              <div key={section.key} className="ptp-section">
-                <button
-                  type="button"
-                  className="ptp-group-label"
-                  onClick={() => setExpandedKey(expanded ? null : section.key)}
-                  aria-expanded={expanded} 
-                >
-                  {section.group}
-                  {expanded ? <ChevronUp size={16} aria-hidden="true" /> : <ChevronDown size={16} aria-hidden="true" />}
-                </button>
+          return (
+            <div key={section.key} className="ptp-section">
+              <button
+                type="button"
+                className="ptp-group-label"
+                onClick={() => setExpandedKey(expanded ? null : section.key)}
+                aria-expanded={expanded} 
+              >
+                {section.group}
+                <ChevronDown size={16} aria-hidden="true" />
+              </button>
 
-                {expanded && (
+              <div className={`ptp-collapse${expanded ? " is-open" : ""}`}>
+                <div className="ptp-collapse-inner">
                   <div className="ptp-pills-row">
                     {section.items.map((item) => {
                       const active = currentValue.includes(item.value);
@@ -109,12 +110,12 @@ const PropertyTypePills = ({ valueMap, onChange, emptyLabel = "Property type" })
                       );
                     })}
                   </div>
-                )}
+                </div>
               </div>
-            );
-          })}
-        </div>
-      )}
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

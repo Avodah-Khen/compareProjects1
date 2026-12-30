@@ -34,6 +34,17 @@
   flex-shrink: 0;
 }
 
+/* The arrow turns over while its box or group is open */
+.ptp-trigger-chevron,
+.ptp-group-label svg {
+  transition: transform var(--dur-medium) var(--ease-out);
+}
+
+[aria-expanded="true"] > .ptp-trigger-chevron,
+.ptp-group-label[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
 .ptp-trigger:focus-visible,
 .ptp-group-label:focus-visible,
 .ptp-pill:focus-visible {
@@ -55,6 +66,48 @@
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-pop);
   z-index: 60;
+  transform-origin: top;
+  transition:
+    opacity var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    display var(--dur-fast) allow-discrete;
+}
+
+.ptp-panel[hidden] {
+  display: none;
+  opacity: 0;
+  transform: translateY(calc(-1 * var(--space-2)));
+}
+
+@starting-style {
+  .ptp-panel:not([hidden]) {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--space-2)));
+  }
+}
+
+/* A group slides open to the height of its options */
+.ptp-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden; /* closed options can't be reached with Tab */
+  opacity: 0;
+  transition:
+    grid-template-rows var(--dur-medium) var(--ease-out),
+    opacity var(--dur-medium) var(--ease-out),
+    visibility var(--dur-medium);
+}
+
+.ptp-collapse.is-open {
+  grid-template-rows: 1fr;
+  visibility: visible;
+  opacity: 1;
+}
+
+.ptp-collapse-inner {
+  min-height: 0;
+  margin-inline: calc(-1 * var(--space-1)); /* room for the focus ring, which is clipped here */
+  overflow: hidden;
 }
 
 .ptp-section + .ptp-section {
@@ -87,7 +140,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-2);
-  margin-top: var(--space-3);
+  padding: var(--space-3) var(--space-1) var(--space-1);
 }
 
 .ptp-pill {
@@ -177,4 +230,11 @@
   .ptp-pills-row {
     grid-template-columns: repeat(2, 1fr);
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ptp-panel,
+  .ptp-collapse,
+  .ptp-trigger-chevron,
+  .ptp-group-label svg { transition: none; }
 }

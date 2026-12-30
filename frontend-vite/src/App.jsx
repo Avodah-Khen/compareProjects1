@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Disclaimer from "./shared/Documents/Disclaimer";
 
 import CompareSync from "./components/CompareSync";
+import ScrollToTop from "./components/ScrollToTop";
 
 // For Disclaimer — add <Disclaimer /> in your App.jsx layout (outside the Router
 // Switch but inside the Router) so it shows on every page:
@@ -111,6 +112,7 @@ const showBreadcrumbs = !hideBreadcrumbRoutes.some((path) =>
     <>
       <Header compareCount={compareList.length} />
       <CompareSync />
+      <ScrollToTop />
       {location.pathname === "/" && <NavigationBar />}
 
       {showBreadcrumbs && <Breadcrumbs />}
