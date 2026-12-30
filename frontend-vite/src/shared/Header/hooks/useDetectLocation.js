@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import toast from "react-hot-toast";
 import API from "../../../api/api";
-import { useCity, readStoredCity } from "../../../contexts/CityContext";
+import { useCity } from "../../../contexts/CityContext";
 import { matchCity } from "../../../utils/matchCity";
 
 const ASKED_KEY = "locationAsked";
+const CITY_CHOSEN_KEY = "cityChosenByHand";
 const REFRESH_EVERY_MS = 10 * 60 * 1000; // same as the app
 
 const GOOD_FIX_M = 40; // same as the app
@@ -66,27 +67,46 @@ const permissionState = async () => {
   }
 };
 
+// Our popup shows once per visit (browser tab)
 const alreadyAsked = () => {
   try {
-    const asked = localStorage.getItem(ASKED_KEY) !== null;
-    localStorage.setItem(ASKED_KEY, "1");
+    const asked = sessionStorage.getItem(ASKED_KEY) !== null;
+    sessionStorage.setItem(ASKED_KEY, "1");
     return asked;
   } catch {
-    return true; // can't remember the answer, so don't ask on every visit
+    return true; // can't remember the answer, so don't ask on every page
+  }
+};
+
+// A city chosen by hand stays until the visitor asks for the current location
+export const rememberCityChosen = (chosen) => {
+  try {
+    if (chosen) localStorage.setItem(CITY_CHOSEN_KEY, "1");
+    else localStorage.removeItem(CITY_CHOSEN_KEY);
+  } catch {
+    // ignore: only decides whether the next visit detects by itself
+  }
+};
+const cityChosen = () => {
+  try {
+    return localStorage.getItem(CITY_CHOSEN_KEY) !== null;
+  } catch {
+    return false;
   }
 };
 
 /**
- * `onCity(city)` applies the detected city. `autoStart`: on the first visit offer
- * it once, later refresh a detected address quietly. `dialog` is the popup to
+ * `onCity(city)` applies the detected city. `autoStart`: once location is allowed,
+ * detect it on every visit without a click; before that, offer it once per visit. `dialog` is the popup to
  * show: "ask", "blocked" or null.
  */
 export function useDetectLocation({ onCity, autoStart }) {
-  const { place, setPlace } = useCity();
+  const { city: currentCity, place, setPlace } = useCity();
   const [detecting, setDetecting] = useState(false);
   const [dialog, setDialog] = useState(null);
   const closeDialog = useCallback(() => setDialog(null), []);
   const run = useRef(0);
+  const started = useRef(false);
 
   // Drops an answer that is still on its way, e.g. after picking a city by hand
   const cancel = useCallback(() => {
@@ -118,19 +138,21 @@ export function useDetectLocation({ onCity, autoStart }) {
       }
       const accuracy = Math.round(coords.accuracy);
       if (accuracy > ROUGH_FIX_M) {
-        if (quiet) return;
+        if (quiet && place) return; // the address we have is better
+        rememberCityChosen(false);
         setPlace(null);
         onCity(city);
-        toast(`Your device shared only a rough location (within ${Math.round(accuracy / 1000)} km). Showing ${city}.`, { id: "location" });
+        if (!quiet || city !== currentCity) toast(`Your device shared only a rough location (within ${Math.round(accuracy / 1000)} km). Showing ${city}.`, { id: "location" });
         return;
       }
-      setPlace({ title: data.title || city, address: data.address, city, accuracy, near: `${coords.latitude.toFixed(3)},${coords.longitude.toFixed(3)}`, at: Date.now() });
+      rememberCityChosen(false);
+      setPlace({ title: data.title || city, road: data.road, city, near: `${coords.latitude.toFixed(3)},${coords.longitude.toFixed(3)}`, at: Date.now() });
       onCity(city);
     } catch (error) {
       if (id !== run.current) return;
-      if (quiet) return;
+      if (quiet && place) return;
       if (error?.code === DENIED) {
-        setDialog("blocked");
+        if (!quiet) setDialog("blocked");
         return;
       }
       // Allowed, but the device has no position (e.g. Windows location service off)
@@ -138,9 +160,10 @@ export function useDetectLocation({ onCity, autoStart }) {
         const city = await cityFromConnection();
         if (id !== run.current) return;
         if (city) {
+          rememberCityChosen(false);
           setPlace(null);
           onCity(city);
-          toast(`Your device didn't share an exact location. Showing ${city}, based on your internet connection.`, { id: "location" });
+          if (!quiet || city !== currentCity) toast(`Your device didn't share an exact location. Showing ${city}, based on your internet connection.`, { id: "location" });
           return;
         }
       }
@@ -148,22 +171,22 @@ export function useDetectLocation({ onCity, autoStart }) {
     } finally {
       if (id === run.current) setDetecting(false);
     }
-  }, [onCity, setPlace]);
+  }, [onCity, currentCity, place, setPlace]);
 
   useEffect(() => {
-    if (!autoStart || !navigator.geolocation || !window.isSecureContext) return;
-    if (place) {
-      if (Date.now() - place.at < REFRESH_EVERY_MS) return;
-      permissionState().then((state) => { if (state === "granted") detect({ quiet: true }); });
-    } else if (!readStoredCity() && !alreadyAsked()) {
-      // The browser asks only after a click in our popup: a "Block" there is
-      // hard to undo, and some browsers hide the question without a click
-      permissionState().then((state) => {
-        if (state === "granted") detect({ quiet: true });
-        else if (state === "prompt") setDialog("ask");
-      });
-    }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- once, when the site opens
+    if (!autoStart || started.current || !navigator.geolocation || !window.isSecureContext) return;
+    started.current = true;
+    if (place?.picked || cityChosen() || (place && Date.now() - place.at < REFRESH_EVERY_MS)) return;
+    const id = run.current;
+    permissionState().then((state) => {
+      if (id !== run.current) return; // the visitor already chose something
+      // `place`: allowed before, but only for that visit ("Allow this time"), so
+      // the browser may ask again at once. Others see our popup first: a "Block"
+      // is hard to undo, and some browsers hide the question without a click
+      if (state === "granted" || (state === "prompt" && place)) detect({ quiet: true });
+      else if (state === "prompt" && !alreadyAsked()) setDialog("ask");
+    });
+  }, [autoStart]); // eslint-disable-line react-hooks/exhaustive-deps -- once per page load, on the first Home view
 
   return { detect, detecting, cancel, dialog, closeDialog };
 }
