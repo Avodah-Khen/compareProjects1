@@ -26,12 +26,6 @@ function Compare({ compareList, setCompareList, removeFromCompare, addToCompare 
   // left-on filter would hide every row with no way to turn it off.
   const diffActive = diffOnly && properties.length >= 2;
 
-  // Client-side navigation keeps the previous page's scroll position
-  // (e.g. coming from a scrolled /properties via the compare bar).
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-
   // Built once per compare-list change; shared by the nav and the table.
   const sections = useMemo(() => buildCompareModel(properties), [properties]);
 

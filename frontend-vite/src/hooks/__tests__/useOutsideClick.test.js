@@ -164,6 +164,26 @@ describe("useOutsideClick", () => {
     cleanupTestElements(insideElement, outsideElement);
   });
 
+  it("stays open when the page's scrollbar is pressed", () => {
+    const onClose = vi.fn();
+    const ref = createRef();
+    const { insideElement, outsideElement } = createTestElements();
+    ref.current = insideElement;
+    const page = document.documentElement;
+    Object.defineProperty(page, "clientWidth", { configurable: true, value: 1000 });
+    const press = (clientX) => page.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, clientX }));
+
+    renderHook(() => useOutsideClick(true, [ref], onClose));
+
+    press(1008);
+    expect(onClose).not.toHaveBeenCalled();
+    press(500); // the page itself, beside the content
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    delete page.clientWidth;
+    cleanupTestElements(insideElement, outsideElement);
+  });
+
   it("does nothing when refs are missing", () => {
     const onClose = vi.fn();
 
