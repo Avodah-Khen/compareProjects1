@@ -1,5 +1,6 @@
 import Gallery from './HomePageComponents/Gallery'; 
 import DiscoverFeaturedProjects from './HomePageComponents/DiscoverFeaturedProjects';
+import PopularComparisons from './HomePageComponents/PopularComparisons';
 import RecentlyAdded from './HomePageComponents/RecentlyAdded';
 import PostPropertyBanner from './HomePageComponents/PostPropertyBanner';
 import HomeLoanBanner from './HomePageComponents/HomeLoanBanner';
@@ -72,6 +73,10 @@ function Home() {
       </section>
       </SectionErrorBoundary>
       
+
+      <SectionErrorBoundary name="popular-comparisons">
+        <PopularComparisons />
+      </SectionErrorBoundary>
 
       {/* </FullWidthSection> */}
 

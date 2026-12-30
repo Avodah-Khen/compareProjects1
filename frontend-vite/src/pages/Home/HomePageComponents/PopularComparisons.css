@@ -1,0 +1,182 @@
+/* Home "Popular comparisons" cards. Prefix: pcmp- (CSS is global). Tokens only.
+   Section, header, arrows and card row come from DiscoverFeaturedProjects.css (dfp-),
+   so both sections always look the same. A card is three photos side by side. */
+
+/* Lower than the dfp- cards; as many in view as there (three, two on tablets, one on phones) */
+.home-page .pcmp-cards { grid-template-rows: 172px; }
+
+.pcmp-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  overflow: hidden;
+  border-radius: calc(var(--radius-md) * 2);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+  scroll-snap-align: start;
+  isolation: isolate;
+  transition: box-shadow var(--dur-medium) var(--ease-out);
+}
+
+.pcmp-card:hover { box-shadow: var(--shadow-lg); }
+
+/* Text sits above the button, which spans the whole card */
+.pcmp-item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  isolation: isolate;
+  padding: var(--space-2) var(--space-2) calc(34px + 2 * var(--space-2));
+  background: var(--color-ink-fill); /* shows only while the photo loads */
+  color: var(--color-on-dark);
+  text-decoration: none;
+  text-shadow: 0 1px 2px color-mix(in srgb, var(--color-ink) 70%, transparent), 0 0 12px color-mix(in srgb, var(--color-ink) 45%, transparent);
+}
+
+.pcmp-img {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.pcmp-item:hover .pcmp-img { transform: scale(1.05); }
+
+/* Narrow photos put text over busy detail, so unlike dfp- there is a fade behind it */
+.pcmp-item::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, color-mix(in srgb, var(--color-ink) 85%, transparent) 25%, transparent 85%);
+}
+
+.pcmp-place {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.pcmp-place svg { flex-shrink: 0; }
+
+.pcmp-place span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pcmp-name {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-bold);
+  line-height: 1.25;
+  color: var(--color-on-dark);
+}
+
+.pcmp-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1);
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--color-on-dark);
+  white-space: nowrap;
+}
+
+.pcmp-price strong {
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+}
+
+.pcmp-count {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* On the seam with the photo before it, in line with the count and clear of the text */
+.pcmp-vs {
+  position: absolute;
+  top: 24px;
+  left: -1px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-heading);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-bold);
+  color: var(--color-primary-deep);
+  text-shadow: none;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.pcmp-btn {
+  position: absolute;
+  inset: auto var(--space-2) var(--space-2);
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: 34px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.pcmp-btn:hover:not(:disabled) {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+
+.pcmp-btn:disabled { cursor: default; }
+
+/* Inside, because the card clips anything outside it */
+.pcmp-item:focus-visible,
+.pcmp-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -4px;
+}
+
+/* Phones: about 100px a photo, so size above price and the badges below the count */
+@media (max-width: 700px) {
+  .home-page .dfp-cards.pcmp-cards { grid-template-rows: 186px; }
+  .pcmp-price { flex-direction: column; }
+  .pcmp-vs { top: 50px; width: 26px; height: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pcmp-card,
+  .pcmp-img,
+  .pcmp-btn { transition: none; }
+
+  .pcmp-item:hover .pcmp-img { transform: none; }
+}
