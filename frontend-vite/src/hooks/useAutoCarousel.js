@@ -2,6 +2,7 @@
 // projects" cards and the "Browse by property type" street.
 // `items` must keep the same reference between renders. Put `sectionRef` on the
 // whole block, and `trackRef` plus `handleTouch` on the scrolling row.
+// Only one carousel on the page moves by itself: the one nearest the middle of the screen.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
@@ -10,6 +11,15 @@ const SLIDE_MS = 900;
 
 const prefersReducedMotion = () =>
   Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+
+const sections = new Set(); // the carousels on the page that can slide
+
+const distanceFromMiddle = (el) => {
+  const { top, bottom } = el.getBoundingClientRect();
+  return Math.abs((top + bottom) / 2 - window.innerHeight / 2);
+};
+const isNearestMiddle = (section) =>
+  [...sections].every((other) => other === section || distanceFromMiddle(section) < distanceFromMiddle(other));
 
 export default function useAutoCarousel(items) {
   // Endless one-row carousel. `offset` is the item shown first: before each
@@ -77,12 +87,21 @@ export default function useAutoCarousel(items) {
     frame.current = requestAnimationFrame(tick);
   }, [count, stopSlide]);
 
+  // Also while paused: pausing one must not set its neighbour moving
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!overflows || !section) return undefined;
+    sections.add(section);
+    return () => sections.delete(section);
+  }, [overflows]);
+
   // Move on by itself, except while someone is using or can't see the section
   useEffect(() => {
     if (!playing || !overflows) return undefined;
     const timer = setInterval(() => {
       const section = sectionRef.current;
       if (!section || document.hidden) return;
+      if (!isNearestMiddle(section)) return;
       const { top, bottom } = section.getBoundingClientRect();
       const offScreen = bottom < 0 || top > window.innerHeight;
       const hovered = window.matchMedia("(hover: hover)").matches && section.matches(":hover");

@@ -1,11 +1,13 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 
 const get = vi.fn();
 vi.mock("../../../../api/api", () => ({ default: { get: (...args) => get(...args) } }));
+const where = { place: null };
 vi.mock("../../../../contexts/CityContext", () => ({
-  useCity: () => ({ city: "Pune", setCity: vi.fn() }),
+  useCity: () => ({ city: "Pune", setCity: vi.fn(), place: where.place }),
 }));
 const addToCompare = vi.fn();
 const compareState = { list: [] };
@@ -31,11 +33,13 @@ const project = (id, extra = {}) => ({
   ...extra,
 });
 
-const renderSection = () =>
+const renderSection = (props) =>
   render(
-    <MemoryRouter>
-      <DiscoverFeaturedProjects />
-    </MemoryRouter>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <DiscoverFeaturedProjects {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>
   );
 
 describe("DiscoverFeaturedProjects", () => {
@@ -44,6 +48,7 @@ describe("DiscoverFeaturedProjects", () => {
     navigate.mockReset();
     addToCompare.mockReset();
     compareState.list = [];
+    where.place = null;
   });
 
   it("asks for the city's featured projects and shows at most 9 cards", async () => {
@@ -144,6 +149,43 @@ describe("DiscoverFeaturedProjects", () => {
     fireEvent.mouseEnter(await screen.findByRole("listitem"));
     fireEvent.click(screen.getByRole("button", { name: "Added" }));
     expect(addToCompare).not.toHaveBeenCalled();
+  });
+
+  it("nearby: lists the closest listings, each project once, not as featured", async () => {
+    where.place = { title: "Baner", city: "Pune", near: "18.559,73.779" };
+    get.mockResolvedValue({
+      data: {
+        data: [
+          // As the endpoint sends it: _id is the project's key, the listings are in units
+          project("alpha-key", { projectName: "Alpha", price: undefined, units: [{ _id: "u1", bhk: "2", price: 9000000, area: { value: 900, unit: "sqft" } }, { _id: "u2", price: 12000000 }] }),
+          project("alpha-key-2", { projectName: "alpha" }),
+          project("p3"),
+        ],
+      },
+    });
+    renderSection({ nearby: true });
+
+    expect(await screen.findByRole("heading", { name: "Properties near Baner" })).toBeInTheDocument();
+    expect(get).toHaveBeenCalledWith("/api/properties?limit=24&city=Pune&near=18.559,73.779");
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByText("Featured")).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole("listitem")[0]);
+    expect(navigate).toHaveBeenLastCalledWith("/property/u1");
+    expect(screen.getAllByText("₹90 L").length).toBeGreaterThan(0);
+  });
+
+  it("nearby: asks for nothing and stays hidden without a shared location", () => {
+    const { container } = renderSection({ nearby: true });
+    expect(get).not.toHaveBeenCalled();
+    expect(container).toBeEmptyDOMElement();
+  });
+
+  it("names the city, not the shared location, for handpicked projects", async () => {
+    where.place = { title: "Baner", city: "Pune", near: "18.559,73.779" };
+    get.mockResolvedValue({ data: [project("p1")] });
+    renderSection();
+    expect(await screen.findByRole("heading", { name: "Handpicked projects in Pune" })).toBeInTheDocument();
   });
 
   it("renders nothing when there are no featured projects", async () => {
