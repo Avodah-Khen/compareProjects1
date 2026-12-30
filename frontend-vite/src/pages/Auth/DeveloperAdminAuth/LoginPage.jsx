@@ -3,9 +3,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+// Same card, fields and buttons as the customer login; LoginPage.css only adds to them
+import '../CustomerAuth/authStyles/auth-form.css';
+import '../CustomerAuth/authStyles/auth-layout.css';
+import '../CustomerAuth/authStyles/auth-responsive.css';
 import './LoginPage.css';
+import AuthMarketingPanel from '../CustomerAuth/AuthMarketingPanel';
 import API from '../../../api/api';
-import { Building2, ClipboardCheck, Eye, EyeOff, LifeBuoy } from 'lucide-react';
+import { Eye, EyeOff } from 'lucide-react';
 import DeveloperPopup from '../../../shared/Popups/DeveloperPopup';
 import ForgotPasswordPopup from '../../../shared/Popups/ForgotPasswordPopup';
 // import MascotGuide from '../../../components/DevDashboardPageComponents/Mascot/MascotGuide'
@@ -87,10 +92,8 @@ const LoginPage = () => {
         }
       };
 
-  // Layout: the sign-in card comes first in the DOM (first thing a keyboard or
-  // screen-reader user reaches); on wide screens CSS places the info panel on the left.
   return (
-    <main className="devlogin-page">
+    <div className="cauth-page">
       {/* <Seo
        title="Login | CompareProjects"
        description="Customers can access your CompareProjects account to manage properties, track inquiries, and explore personalized property recommendations."
@@ -101,20 +104,22 @@ const LoginPage = () => {
         onClose={() => setShowDeveloperPopup(false)}
       />
 
-      <div className="devlogin-split">
-        <section className="devlogin-main" aria-labelledby="devlogin-title">
-          <div className="devlogin-card">
-            <span className="devlogin-pill">For developers</span>
-            <h1 id="devlogin-title" className="devlogin-title">Developer sign in</h1>
+      <div className="cauth-shell">
+        <AuthMarketingPanel isDeveloper />
 
-            <form className="devlogin-form" onSubmit={handleSubmit} noValidate>
-              <div className="devlogin-field">
-                <label htmlFor="devlogin-username" className="devlogin-label">Username</label>
+        <main className="cauth-main">
+          <div className="cauth-card">
+            <h1 className="cauth-title">Developer sign in</h1>
+            <p className="cauth-subtitle">Manage your projects and listings from your dashboard.</p>
+
+            <form className="cauth-form" onSubmit={handleSubmit} noValidate>
+              <div className="cauth-field">
+                <label htmlFor="devlogin-username">Username</label>
                 <input
                   id="devlogin-username"
                   type="text"
                   name="username"
-                  className="devlogin-input"
+                  className="cauth-input"
                   placeholder="Enter username"
                   autoComplete="username"
                   autoCapitalize="none"
@@ -125,23 +130,23 @@ const LoginPage = () => {
                 />
               </div>
 
-              <div className="devlogin-field">
-                <div className="devlogin-label-row">
-                  <label htmlFor="devlogin-password" className="devlogin-label">Password</label>
+              <div className="cauth-field">
+                <div className="cauth-label-row">
+                  <label htmlFor="devlogin-password">Password</label>
                   <button
                     type="button"
-                    className="devlogin-textlink"
+                    className="cauth-textlink"
                     onClick={() => setShowForgotPasswordPopup(true)}
                   >
                     Forgot password?
                   </button>
                 </div>
-                <div className="devlogin-password">
+                <div className="cauth-password">
                   <input
                     id="devlogin-password"
                     type={showPassword ? "text" : "password"}
                     name="password"
-                    className="devlogin-input devlogin-input--password"
+                    className="cauth-input"
                     placeholder="Enter password"
                     autoComplete="current-password"
                     value={formData.password}
@@ -150,7 +155,7 @@ const LoginPage = () => {
                   />
                   <button
                     type="button"
-                    className="devlogin-show"
+                    className="cauth-show"
                     aria-label="Show password"
                     aria-pressed={showPassword}
                     onClick={() => setShowPassword(!showPassword)}
@@ -164,75 +169,31 @@ const LoginPage = () => {
 
               <button
                 type="submit"
-                className="devlogin-submit"
+                className="cauth-submit"
                 disabled={loading}
               >
                 {loading ? 'Signing in…' : 'Sign in'}
               </button>
 
-              <div role="status">
-                {loading && slowServer && (
-                  <p className="devlogin-help">
-                    The server is waking up. This can take up to a minute.
-                  </p>
-                )}
+              <div className="devlogin-notes">
+                <div role="status">
+                  {loading && slowServer && (
+                    <p className="cauth-hint">
+                      The server is waking up. This can take up to a minute.
+                    </p>
+                  )}
+                </div>
+                <p className="cauth-hint">
+                  Too many wrong attempts will pause sign-in for 15 minutes.
+                </p>
               </div>
-
-              <p className="devlogin-help">
-                Too many wrong attempts will pause sign-in for 15 minutes.
-              </p>
             </form>
 
-            <div className="devlogin-others">
-              <p>
-                Selling or renting your own home?{" "}
-                <Link to="/customer-login" className="devlogin-link">Owner sign in</Link>
-              </p>
-              <p>
-                Registered agent or broker?{" "}
-                <Link to="/agent-login" className="devlogin-link">Agent sign in</Link>
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <aside className="devlogin-panel" aria-labelledby="devlogin-panel-title">
-          <div className="devlogin-panel-inner">
-            <p className="devlogin-eyebrow">Developer workspace</p>
-            <h2 id="devlogin-panel-title" className="devlogin-panel-title">
-              Your projects on CompareProjects, in one place
-            </h2>
-
-            <ul className="devlogin-features">
-              <li>
-                <span className="devlogin-feature-icon" aria-hidden="true"><Building2 size={18} /></span>
-                <div>
-                  <h3>List and update your projects</h3>
-                  <p>Prices, configurations, photos and RERA details, all from your dashboard.</p>
-                </div>
-              </li>
-              <li>
-                <span className="devlogin-feature-icon" aria-hidden="true"><ClipboardCheck size={18} /></span>
-                <div>
-                  <h3>Track every listing&apos;s review</h3>
-                  <p>See which listings are live and which are still with our team for review.</p>
-                </div>
-              </li>
-              <li>
-                <span className="devlogin-feature-icon" aria-hidden="true"><LifeBuoy size={18} /></span>
-                <div>
-                  <h3>Help when you need it</h3>
-                  <p>Reach our support team straight from your dashboard.</p>
-                </div>
-              </li>
-            </ul>
-
-            <div className="devlogin-access">
-              <h3>Don&apos;t have an account?</h3>
-              <p>
-                Developer accounts are set up by our team after we verify your company
-                and RERA registrations.
-              </p>
+            <section className="devlogin-access" aria-labelledby="devlogin-access-title">
+              <div>
+                <h2 id="devlogin-access-title">Don&apos;t have an account?</h2>
+                <p>We set it up after verifying your company and RERA registrations.</p>
+              </div>
               <button
                 type="button"
                 className="devlogin-access-btn"
@@ -240,9 +201,16 @@ const LoginPage = () => {
               >
                 Request access
               </button>
-            </div>
+            </section>
+
+            <p className="cauth-switch">
+              Not a developer?{" "}
+              <Link to="/customer-login" className="devlogin-link">Owner sign in</Link>
+              {" or "}
+              <Link to="/agent-login" className="devlogin-link">Agent sign in</Link>
+            </p>
           </div>
-        </aside>
+        </main>
       </div>
 
       <ForgotPasswordPopup
@@ -257,7 +225,7 @@ const LoginPage = () => {
               ]}
             />   */}
 
-    </main>
+    </div>
   );
 };
 
