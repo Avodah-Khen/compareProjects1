@@ -30,6 +30,7 @@ import ContactFormm     from '../../features/property-details/components/section
 import QuickLinks       from '../../features/property-details/components/section/QuickLinks/QuickLinks';
 import HeroSkyline      from '../Home/HomePageComponents/HeroSkyline';
 import CompareBar       from '../../shared/CompareBar/CompareBar';
+import SkylineNotice    from '../../shared/SkylineNotice/SkylineNotice';
 import Card             from '../../features/property-details/components/PropertyPageComponents/Card';
 import SectionFallback  from '../../features/property-details/components/PropertyPageComponents/SectionFallback';
 import StickyTabBar     from '../../features/property-details/components/PropertyPageComponents/StickyTabBar';
@@ -56,7 +57,7 @@ const ALL_TABS = [
 function PropertyPage() {
   const { id } = useParams();
 
-  const { property, loading, error } = useProperty(id);
+  const { property, loading, notFound, refetch } = useProperty(id);
   // Sibling units of the same project (empty for ungrouped listings) —
   // powers the "other configurations" switcher below the hero.
   const { units: projectUnits } = useProjectUnits(property?._id);
@@ -165,8 +166,28 @@ function PropertyPage() {
       <span>Loading property…</span>
     </div>
   );
-  if (error)     return <div className="pp-state pp-state--error" role="alert">{error}</div>;
-  if (!property) return <div className="pp-state">Property not found</div>;
+  if (!property) return (
+    <>
+      <Seo title={notFound ? "Property not available" : "Property didn't load"} />
+      <SkylineNotice
+        is404={notFound}
+        title={notFound ? "This property isn't available" : "We couldn't load this property"}
+        text={notFound
+          ? "It may have been sold or taken down, or the link has a typo."
+          : "Check your internet connection, then try again."}
+      >
+        {!notFound && (
+          <button type="button" className="notice-btn notice-btn--primary" onClick={() => refetch()}>
+            Try again
+          </button>
+        )}
+        <Link to="/properties" className={`notice-btn${notFound ? " notice-btn--primary" : ""}`}>
+          Browse properties
+        </Link>
+        {notFound && <Link to="/" className="notice-btn">Go to home page</Link>}
+      </SkylineNotice>
+    </>
+  );
 
   const developerAvatarSrc = property.developerAvatar?.thumbnail || property.developerAvatar?.url;
   // ── Render ───────────────────────────────────────────────────

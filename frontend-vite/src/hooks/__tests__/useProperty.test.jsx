@@ -117,6 +117,20 @@ describe("useProperty", () => {
     expect(result.current.loading).toBe(false);
   });
 
+  it.each([[404, true], [400, true], [500, false], [429, false]])(
+    "a %s answer: notFound is %s",
+    async (status, notFound) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: false, status }));
+
+      const { result } = renderHook(() => useProperty("property-123"), {
+        wrapper: createWrapper(),
+      });
+
+      await waitFor(() => expect(result.current.error).toBe("Failed to load property"));
+      expect(result.current.notFound).toBe(notFound);
+    }
+  );
+
   it("does not make a request when the property ID is missing", () => {
     const fetchMock = vi.fn();
 

@@ -1,34 +1,23 @@
-import { useNavigate } from "react-router-dom";
+// ErrorPage: the 404 page.
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import Seo from "../database/Seo";
-import "./ErrorPage.css";
+import SkylineNotice from "../shared/SkylineNotice/SkylineNotice";
 
-const ErrorPage = () => {
-  const navigate = useNavigate();
-
-  return (
-    <div className="error-page">
-        <Seo
-        title="404 | CompareProjects"
-        description="The page you were looking for could not be found. Return to CompareProjects Home to continue exploring verified real estate projects."
-        />
-
-      <div className="error-content">
-        <h1>404</h1>
-        <h2>Oops! Page Not Found</h2>
-        <p>
-          The page you’re looking for doesn’t exist, was removed, or is temporarily unavailable.
-        </p>
-
-        <button
-          className="error-btn"
-          onClick={() => navigate("/")}
-          aria-label="Go back to Home"
-        >
-          Back to Home
-        </button>
-      </div>
-    </div>
-  );
-};
+const ErrorPage = () => (
+  <>
+    <Seo
+      title="404 | CompareProjects"
+      description="The page you were looking for could not be found. Return to CompareProjects Home to continue exploring verified real estate projects."
+    />
+    <SkylineNotice is404 title="We can't find that page" text="The link may be old, or the address has a typo.">
+      <Link to="/properties" className="notice-btn notice-btn--primary">
+        Browse properties
+        <ArrowRight size={18} aria-hidden="true" />
+      </Link>
+      <Link to="/" className="notice-btn">Go to home page</Link>
+    </SkylineNotice>
+  </>
+);
 
 export default ErrorPage;
