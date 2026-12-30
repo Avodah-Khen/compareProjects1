@@ -1,14 +1,15 @@
 // DeveloperDashboardComponents/DeveloperSupport.jsx
 import { useRef, useState } from "react";
 import {
-   Bug, HelpCircle, Mail, Zap,
+  HelpCircle, Mail, Zap,
   MessageSquare, CheckCircle2,
-  Users, FileText, Loader2, Search, ArrowRight, Clock,
+  Users, FileText, Loader2, Search, Clock, ChevronDown,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import API from "../../../../api/api";
 import { formErrors, supportSchema } from "../../../../utils/formSchemas";
 import { SUPPORT_TOPICS } from "../../supportTopics";
+import HeroSkyline from "../../../../pages/Home/HomePageComponents/HeroSkyline";
 import { prefersReducedMotion } from "../../property-form/sectionConfig";
 import "./DeveloperSupport.css";
 
@@ -68,14 +69,21 @@ const TOPICS = [
   },
 ];
 
+const CHANNELS = [
+  { Icon: Mail, label: "Email", value: "dev@compareprojects.com" },
+  { Icon: Clock, label: "Response time", value: "Within 1 business day" },
+  { Icon: MessageSquare, label: "Live chat", value: "Mon – Fri, 9am – 6pm IST" },
+  { Icon: Users, label: "Security issues", value: "security@compareprojects.com" },
+];
+
 // ── FAQ accordion item ─────────────────────────────────────────
 const FaqItem = ({ q, a }) => {
   const [open, setOpen] = useState(false);
   return (
     <div className={`ds-faq-item${open ? " ds-faq-item--open" : ""}`}>
-      <button className="ds-faq-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
-        <span className="ds-faq-btn__text">{q}</span>
-        <span className="ds-faq-btn__icon" aria-hidden="true">{open ? "−" : "+"}</span>
+      <button type="button" className="ds-faq-btn" onClick={() => setOpen(o => !o)} aria-expanded={open}>
+        <span>{q}</span>
+        <ChevronDown size={18} aria-hidden="true" />
       </button>
       {open && <p className="ds-faq-answer">{a}</p>}
     </div>
@@ -90,15 +98,9 @@ const DeveloperSupport = () => {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState(null); // null = every question
   const faqRef = useRef(null);
-  const contactRef = useRef(null);
-  // On desktop only the dashboard's main area scrolls: scrollIntoView would move
-  // the whole page as well, sidebar included.
   const scrollTo = ({ current: el }) => {
     const behavior = prefersReducedMotion() ? "auto" : "smooth";
-    const main = el?.closest(".dashboard-main");
-    if (main && main.scrollHeight > main.clientHeight) {
-      main.scrollTo({ top: main.scrollTop + el.getBoundingClientRect().top - main.getBoundingClientRect().top, behavior });
-    } else el?.scrollIntoView?.({ behavior, block: "start" });
+    el?.scrollIntoView?.({ behavior, block: "start" });
   };
 
   const term = query.trim().toLowerCase();
@@ -135,237 +137,134 @@ const DeveloperSupport = () => {
     setTimeout(() => setStatus("idle"), 5000);
   };
 
-  const inputClass = (id) => 
-    `ds-input${errors[id] ? " ds-input--error" : ""}`;
+  const inputClass = (id) => `ds-input${errors[id] ? " ds-input--error" : ""}`;
 
   return (
-    <div className="ds-root">
-
-      {/* ── Hero ── */}
-      <div className="ds-hero">
-        <h1 className="ds-hero__title">How Can We Help?</h1>
-        <p className="ds-hero__sub">
-          Find answers, submit listings, or reach our team directly.
-        </p>
-        <form className="ds-hero__search" role="search" onSubmit={(e) => { e.preventDefault(); scrollTo(faqRef); }}>
-          <Search className="ds-hero__search-icon" size={16} aria-hidden="true" />
+    <div className="dashboard-tab-content ds-root">
+      <header className="dashboard-hero skyline-on-navy">
+        <div className="dashboard-hero__text">
+          <h1 className="dashboard-hero__title">How can we help?</h1>
+          <p className="dashboard-hero__sub">Find an answer, or send our team a message.</p>
+        </div>
+        <form className="ds-search" role="search" onSubmit={(e) => { e.preventDefault(); scrollTo(faqRef); }}>
+          <Search size={16} aria-hidden="true" />
           <input
-            className="ds-hero__search-input"
             type="search"
             placeholder="Search for answers…"
             aria-label="Search help articles"
             value={query}
             onChange={(e) => search(e.target.value)}
           />
-          <button className="ds-hero__search-btn" type="submit">Search</button>
+          <button type="submit">Search</button>
         </form>
-      </div>
+        <HeroSkyline />
+      </header>
 
-      <div className="ds-page">
-
-        {/* ── Bug / urgent banner ── */}
-        <div className="ds-section" style={{ paddingTop: 20 }}>
-          <div className="ds-bug-banner">
-            <div className="ds-bug-banner__icon">
-              <Bug size={18} strokeWidth={1.8} />
-            </div>
-            <div className="ds-bug-banner__text">
-              <p className="ds-bug-banner__title">Found a bug or dashboard issue?</p>
-              <p className="ds-bug-banner__desc">
-                Report upload failures, listing errors, or login problems to our team.
-              </p>
-            </div>
-            <div className="ds-bug-banner__actions">
-              <button className="ds-btn ds-btn--primary" type="button" onClick={() => scrollTo(contactRef)}
-                style={{ borderRadius: 8, padding: "8px 16px", fontSize: 13 }}>
-                Contact Us
-              </button>
-              
-            </div>
-          </div>
+      <section className="ds-section">
+        <h2 className="ds-title">Browse topics</h2>
+        <div className="ds-topics">
+          {TOPICS.map(({ id, Icon, title, desc }) => (
+            <button type="button" className={`ds-topic${id === topic ? " is-active" : ""}`} key={id} aria-pressed={id === topic} onClick={() => pickTopic(id)}>
+              <span className="ds-icon"><Icon size={20} strokeWidth={1.75} aria-hidden="true" /></span>
+              <span className="ds-topic__title">{title}</span>
+              <span className="ds-topic__desc">{desc}</span>
+            </button>
+          ))}
         </div>
+      </section>
 
-        {/* ── Browse topics ── */}
-        <div className="ds-section">
-          <p className="ds-section-label">Browse topics</p>
-          <h2 className="ds-section-title">Browse All Topics</h2>
-          <p className="ds-section-sub">
-            Quick answers to the most common developer questions.
+      <section className="ds-section" ref={faqRef}>
+        <h2 className="ds-title">Common questions</h2>
+        <p className="ds-faq-none" role="status">
+          {faqs.length === 0 && `No answers match “${query.trim()}”. Try another word, or send us a message below.`}
+        </p>
+        <div className="ds-faq-grid">
+          {faqs.map((item) => (
+            <FaqItem key={item.q} q={item.q} a={item.a} />
+          ))}
+        </div>
+      </section>
+
+      <section className="ds-section ds-contact">
+        <div>
+          <h2 className="ds-title">Talk to our support team</h2>
+          <p className="ds-text">
+            Found a bug, or stuck on a listing or your account? Tell us what happened.
           </p>
-          <div className="ds-topics">
-            {TOPICS.map(({ id, Icon, title, desc }) => (
-              <button type="button" className={`ds-topic-card${id === topic ? " is-active" : ""}`} key={id} aria-pressed={id === topic} onClick={() => pickTopic(id)}>
-                <span className="ds-topic-card__icon">
-                  <Icon size={22} strokeWidth={1.6} aria-hidden="true" />
+          <ul className="ds-channels">
+            {CHANNELS.map(({ Icon, label, value }) => (
+              <li key={label}>
+                <span className="ds-icon"><Icon size={18} strokeWidth={1.75} aria-hidden="true" /></span>
+                <span>
+                  <span className="ds-channel__label">{label}</span>
+                  <span className="ds-channel__value">{value}</span>
                 </span>
-                <span className="ds-topic-card__title">{title}</span>
-                <span className="ds-topic-card__desc">{desc}</span>
-              </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </div>
 
-        <hr className="ds-divider" style={{ marginTop: 48 }} />
-
-        {/* ── FAQ ── */}
-        <div className="ds-section" ref={faqRef}>
-          <p className="ds-section-label">FAQs</p>
-          <h2 className="ds-section-title">Frequently Asked Questions</h2>
-          <p className="ds-section-sub">
-            Everything you need to know about managing your listings on CompareProjects.
-          </p>
-          <p className="ds-faq-none" role="status">
-            {faqs.length === 0 && `No answers match “${query.trim()}”. Try another word, or send us a message below.`}
-          </p>
-          <div className="ds-faq-grid">
-            {faqs.map((item) => (
-              <FaqItem key={item.q} q={item.q} a={item.a} />
-            ))}
-          </div>
-        </div>
-
-        <hr className="ds-divider" style={{ marginTop: 48 }} />
-
-        {/* ── Contact ── */}
-        <div className="ds-section" ref={contactRef}>
-          <div className="ds-contact-layout">
-
-            {/* left: info */}
-            <div>
-              <span className="ds-contact-info__eyebrow">We're here to help</span>
-              <h2 className="ds-contact-info__heading">
-                Talk to our <em>support team</em>
-              </h2>
-              <p className="ds-contact-info__desc">
-                Reach out for help with your listings, dashboard access, or any questions
-                about your account on CompareProjects.
-              </p>
-
-              <div className="ds-contact-channels">
-                <div className="ds-channel">
-                  <div className="ds-channel__icon">
-                    <Mail size={18} strokeWidth={1.7} />
-                  </div>
-                  <div>
-                    <p className="ds-channel__label">Email</p>
-                    <p className="ds-channel__value">dev@compareprojects.com</p>
-                  </div>
-                </div>
-
-                <div className="ds-channel">
-                  <div className="ds-channel__icon">
-                    <Clock size={18} strokeWidth={1.7} />
-                  </div>
-                  <div>
-                    <p className="ds-channel__label">Response time</p>
-                    <p className="ds-channel__value">Within 1 business day</p>
-                  </div>
-                </div>
-
-                <div className="ds-channel">
-                  <div className="ds-channel__icon">
-                    <MessageSquare size={18} strokeWidth={1.7} />
-                  </div>
-                  <div>
-                    <p className="ds-channel__label">Live chat</p>
-                    <p className="ds-channel__value">Mon – Fri, 9am – 6pm IST</p>
-                  </div>
-                </div>
-
-                <div className="ds-channel">
-                  <div className="ds-channel__icon">
-                    <Users size={18} strokeWidth={1.7} />
-                  </div>
-                  <div>
-                    <p className="ds-channel__label">Security issues</p>
-                    <p className="ds-channel__value">security@compareprojects.com</p>
-                  </div>
-                </div>
+        <div className="ds-card">
+          <h3 className="ds-card__title">Send us a message</h3>
+          {status === "success" ? (
+            <p className="ds-success" role="status">
+              <CheckCircle2 size={16} strokeWidth={2} aria-hidden="true" />
+              Message received. We&apos;ll get back to you soon.
+            </p>
+          ) : (
+            <form className="ds-form" onSubmit={handleSubmit} noValidate>
+              <div className="ds-field">
+                <label htmlFor="c-name">Full name</label>
+                <input
+                  id="c-name" type="text" className={inputClass("name")}
+                  placeholder="Jane Smith" autoComplete="name"
+                  value={form.name}
+                  onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+                />
               </div>
-            </div>
 
-            {/* right: form card */}
-            <div className="ds-contact-form-card">
-              <p style={{ fontSize: 16, fontWeight: 700, color: "var(--ds-ink)", marginBottom: 4 }}>
-                Send us a message
-              </p>
-              <p style={{ fontSize: 13, color: "var(--ds-muted)", marginBottom: 22, lineHeight: 1.5 }}>
-                We read every submission and reply when it's actionable.
-              </p>
+              <div className="ds-field">
+                <label htmlFor="c-email">Email address</label>
+                <input
+                  id="c-email" type="email" className={inputClass("email")}
+                  placeholder="jane@company.com" autoComplete="email"
+                  value={form.email}
+                  onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+                />
+              </div>
 
-              {status === "success" ? (
-                <div className="ds-success">
-                  <CheckCircle2 size={16} strokeWidth={2} />
-                  Message received — we'll get back to you soon.
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} noValidate>
-                  <div className="ds-form-2col">
-                    <div className="ds-form-group">
-                      <label className="ds-form-label" htmlFor="c-name">Full name</label>
-                      <input
-                        id="c-name" type="text" className={inputClass("name")}
-                        placeholder="Jane Smith"
-                        value={form.name}
-                        onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                      />
-                    </div>
+              <div className="ds-field ds-field--wide">
+                <label htmlFor="c-type">Category</label>
+                <select
+                  id="c-type" className="ds-input"
+                  value={form.type}
+                  onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
+                >
+                  <option value="" disabled>Select a category</option>
+                  {SUPPORT_TOPICS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                </select>
+              </div>
 
-                    <div className="ds-form-group">
-                      <label className="ds-form-label" htmlFor="c-email">Email address</label>
-                      <input
-                        id="c-email" type="email" className={inputClass("email")}
-                        placeholder="jane@company.com"
-                        value={form.email}
-                        onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
-                      />
-                    </div>
-                  </div>
+              <div className="ds-field ds-field--wide">
+                <label htmlFor="c-message">Message</label>
+                <textarea
+                  id="c-message" className={inputClass("message")}
+                  placeholder="Describe your issue or question…"
+                  rows={4}
+                  maxLength={2000}
+                  value={form.message}
+                  onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
+                />
+              </div>
 
-                  <div className="ds-form-group">
-                    <label className="ds-form-label" htmlFor="c-type">Category</label>
-                    <select
-                      id="c-type" className="ds-input"
-                      value={form.type}
-                      onChange={e => setForm(f => ({ ...f, type: e.target.value }))}
-                      style={{ color: form.type ? "var(--ds-ink)" : "var(--ds-hint)" }}
-                    >
-                      <option value="" disabled>Select a category</option>
-                      {SUPPORT_TOPICS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                  </div>
-
-                  <div className="ds-form-group">
-                    <label className="ds-form-label" htmlFor="c-message">Message</label>
-                    <textarea
-                      id="c-message" className={inputClass("message")}
-                      placeholder="Describe your issue or question…"
-                      rows={4}
-                      maxLength={2000}
-                      value={form.message}
-                      onChange={e => setForm(f => ({ ...f, message: e.target.value }))}
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="ds-btn ds-btn--primary"
-                    disabled={status === "loading"}
-                    style={{ width: "100%", marginTop: 6 }}
-                  >
-                    {status === "loading" && <Loader2 size={15} className="ds-spin" />}
-                    {status === "loading" ? "Sending…" : (
-                      <>Send Message <ArrowRight size={15} /></>
-                    )}
-                  </button>
-                </form>
-              )}
-            </div>
-
-          </div>
+              <button type="submit" className="ds-send" disabled={status === "loading"}>
+                {status === "loading" && <Loader2 size={16} className="ds-spin" aria-hidden="true" />}
+                {status === "loading" ? "Sending…" : "Send message"}
+              </button>
+            </form>
+          )}
         </div>
-
-      </div>
+      </section>
     </div>
   );
 };
