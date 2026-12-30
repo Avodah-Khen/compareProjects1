@@ -983,13 +983,15 @@
 .sell-property-form .is-progress .spf-checklist__status { color: var(--spf-accent-dark); }
 
 /* ── Container widths ────────────────────────────────────────────────────── */
-/* Wide (≈1100px screens and up): form + sticky right rail */
+/* Wide (≈1100px screens and up): form + right rail. The buyer preview stays in view;
+   the publish checklist waits at the end of the form (both together are taller than a screen). */
 @container spf (min-width: 860px) {
   .sell-property-form .spf-layout {
     grid-template-columns: minmax(0, 1fr) 320px;
-    align-items: start;
   }
-  .sell-property-form .spf-rail {
+  /* Fills the space above the checklist; the preview sticks inside it, never over the checklist */
+  .sell-property-form .spf-rail__preview { flex: 1; }
+  .sell-property-form .spf-rail__preview > .spf-rail-card {
     position: sticky;
     top: calc(var(--site-header-height) + var(--space-4)); /* below the fixed header */
   }

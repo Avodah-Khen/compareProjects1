@@ -11,7 +11,7 @@
 
 .lg-skeleton {
   min-height: 24rem;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-ink-fill);
 }
 
@@ -20,7 +20,7 @@
   max-width: 36rem;
   padding: var(--space-5);
   border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   background: var(--color-surface);
   font-family: var(--font-body);
   color: var(--color-ink);

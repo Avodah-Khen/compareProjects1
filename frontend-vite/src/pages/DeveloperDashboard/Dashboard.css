@@ -1,124 +1,116 @@
-/* Dashboard.css — developer dashboard shell.
-   Sits below the fixed site header (shared/Header, --site-header-height).
-   Desktop: sidebar + one scrolling main area. ≤768px: stacked, page scrolls.
-   Colours and sizes from styles/tokens.css. */
+/* Dashboard.css: developer dashboard, in the look of the customer profile page
+   (soft blue glow, floating navy menu, navy skyline banner). Tokens only.
+   Sits below the fixed site header (--site-header-height).
+   The page itself scrolls; the menu and the form's preview stick below the header,
+   so nothing here may set overflow. Up to 960px: stacked. */
 
 .dashboard-shell {
   display: flex;
-  height: 100vh;
-  padding-top: var(--site-header-height, 70px);
-  overflow: hidden;
-  background: var(--color-bg-page);
-  color: var(--color-ink);
-  font-family: var(--font-body, "Plus Jakarta Sans", system-ui, sans-serif);
+  gap: var(--space-5);
   box-sizing: border-box;
+  min-height: 100dvh;
+  padding: calc(var(--site-header-height) + var(--space-4)) var(--space-4) var(--space-6) var(--space-3);
+  background:
+    radial-gradient(ellipse 45% 40% at 95% 5%, color-mix(in srgb, var(--color-primary-light) 20%, transparent), transparent),
+    radial-gradient(ellipse 45% 45% at 5% 95%, color-mix(in srgb, var(--color-primary) 12%, transparent), transparent),
+    var(--color-surface-subtle);
+  color: var(--color-ink);
+  font-family: var(--font-body);
 }
 
-/* THIS is the one scroll container for all tab content; position: sticky
-   inside SellPropertyForm sticks to the top of this element. */
 .dashboard-main {
   flex: 1;
   min-width: 0;
-  overflow-y: auto;
-  background: var(--color-bg-page);
 }
 
-/* ── Listings tab ────────────────────────────────────────────────────────── */
+/* The listing form brings its own grey page; here the dashboard is the background */
+.dashboard-main .sell-property-form { background: transparent; }
+.dashboard-main .sell-property-form .spf-page { padding: 0; }
+
 .dashboard-tab-content {
   max-width: 1200px;
   margin: 0 auto;
-  padding: var(--space-6) var(--space-7);
-  box-sizing: border-box;
 }
 
-.dashboard-tab-title {
-  margin: 0 0 var(--space-5);
-  font-family: var(--font-heading, "Onest", system-ui, sans-serif);
-  font-size: var(--text-2xl, 1.75rem);
-  font-weight: var(--weight-semibold);
-  line-height: 1.25;
-  color: var(--color-ink);
-}
-
-/* Listings header: title with the "New listing" button */
-.dashboard-tab-head {
+/* ── Navy banner on top of Listings and Support ── */
+.dashboard-hero {
+  position: relative;
+  isolation: isolate; /* the skyline (z-index -1) stays inside */
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-5);
   margin-bottom: var(--space-5);
-}
-
-.dashboard-tab-head .dashboard-tab-title {
-  margin: 0;
-}
-
-.dashboard-new-btn {
-  min-height: var(--control-height);
-  padding: 0 var(--space-5);
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary);
+  padding: var(--space-6);
+  overflow: hidden;
+  border-radius: calc(var(--radius-lg) + var(--space-3));
+  background: var(--color-primary-deep);
   color: var(--color-on-dark);
+}
+
+/* Fades out on the left, behind the title */
+.dashboard-hero .hero-skyline {
+  height: 100%;
+  opacity: 0.6;
+  mask-image: linear-gradient(to right, transparent 30%, var(--color-ink) 75%);
+}
+
+.dashboard-hero__text { flex: 1 1 220px; min-width: 0; }
+
+.dashboard-hero__title {
+  margin: 0 0 var(--space-1);
   font-family: var(--font-heading);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
+  font-size: var(--text-2xl);
+  font-weight: var(--weight-bold);
+  letter-spacing: var(--tracking-display);
+  line-height: 1.2;
+  color: var(--color-on-dark);
 }
 
-.dashboard-new-btn:hover {
-  background: var(--color-primary-dark);
-}
-
-.dashboard-new-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
+.dashboard-hero__sub {
+  margin: 0;
+  font-size: var(--text-body);
+  color: var(--color-on-dark-muted);
+  overflow-wrap: anywhere;
 }
 
 /* Total, live and pending listings */
 .dashboard-counts {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-3);
-  max-width: 480px;
-  margin: 0 0 var(--space-5);
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
 }
 
 .dashboard-count {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse; /* the number on top, still read after its label */
+  min-width: 96px;
+  box-sizing: border-box;
   padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  border: 1px solid var(--color-on-dark-line);
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--color-primary-deep) 78%, transparent);
 }
 
-.dashboard-count dt {
-  font-size: var(--text-help);
-  color: var(--color-ink-muted);
-}
+.dashboard-count dt { font-size: var(--text-help); }
 
 .dashboard-count dd {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  color: var(--color-ink);
+  font-size: var(--text-xl);
+  font-weight: var(--weight-bold);
 }
 
-/* ── Phone ───────────────────────────────────────────────────────────────── */
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .dashboard-shell {
     flex-direction: column;
-    height: auto;
-    min-height: 100vh;
-    overflow: visible;
+    padding-right: var(--space-3);
   }
+}
 
-  .dashboard-main {
-    overflow: visible;
-  }
-
-  .dashboard-tab-content {
-    padding: var(--space-4);
-  }
+@media (max-width: 640px) {
+  .dashboard-hero { gap: var(--space-4); padding: var(--space-5) var(--space-4); }
+  .dashboard-counts { flex: 1 0 100%; }
+  .dashboard-count { min-width: 0; padding: var(--space-3); }
 }

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import './Dashboard.css';
 import SellPropertyForm from '../../features/developer-dashboard/property-form/SellPropertyForm';
 import DeveloperSupport from "../../features/developer-dashboard/components/DeveloperSupport/DeveloperSupport";
+import HeroSkyline from '../Home/HomePageComponents/HeroSkyline';
 import DashboardNav from '../../features/developer-dashboard/components/DashboardNav/DashboardNav';
 import API from '../../api/api';
 import ListingsGrid from '../../features/listings/components/ListingsGrid';
@@ -21,21 +22,24 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
-  // ?tab=properties (a notification's link) opens the listings, also when the
-  // dashboard is already open
+  // ?tab=properties (a notification's link, the header menu) opens the listings and
+  // ?tab=new the form, also when the dashboard is already open
   const [searchParams] = useSearchParams();
-  const wantsListings = searchParams.get('tab') === 'properties';
-  const [activeTab, setActiveTab] = useState(wantsListings ? 'properties' : 'sell');
+  const linkedTab = { properties: 'properties', new: 'sell' }[searchParams.get('tab')];
+  const [activeTab, setActiveTab] = useState(linkedTab ?? 'sell');
   const { key: visitKey } = useLocation();
   const [seenVisit, setSeenVisit] = useState(visitKey);
   if (visitKey !== seenVisit) {
     setSeenVisit(visitKey);
-    if (wantsListings) setActiveTab('properties');
+    if (linkedTab) setActiveTab(linkedTab);
   }
 
   // Stable, so the form isn't handed a new function on every dashboard render
   const showForm = useCallback(() => setActiveTab('sell'), []);
   const showListings = useCallback(() => setActiveTab('properties'), []);
+
+  // Another tab starts at its top, not where the last one was scrolled to
+  useEffect(() => { window.scrollTo(0, 0); }, [activeTab]);
 
   // Logout
   const handleLogout = useCallback(async () => {
@@ -100,11 +104,11 @@ const Dashboard = () => {
       <DashboardNav
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        onNewListing={startNew}
         user={user}
         handleLogout={handleLogout}
       />
 
-      {/* The one scroll container for all tab content on desktop */}
       <main className="dashboard-main">
 
         {activeTab === 'sell' && (
@@ -125,22 +129,23 @@ const Dashboard = () => {
 
         {activeTab === 'properties' && (
           <div className="dashboard-tab-content">
-            <div className="dashboard-tab-head">
-              <h1 className="dashboard-tab-title">Listings</h1>
-              <button type="button" className="dashboard-new-btn" onClick={startNew}>
-                New listing
-              </button>
-            </div>
-            {counts.length > 0 && (
-              <dl className="dashboard-counts">
-                {counts.map(([label, value]) => (
-                  <div key={label} className="dashboard-count">
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            <header className="dashboard-hero skyline-on-navy">
+              <div className="dashboard-hero__text">
+                <h1 className="dashboard-hero__title">Listings</h1>
+                <p className="dashboard-hero__sub">{user?.displayName}</p>
+              </div>
+              {counts.length > 0 && (
+                <dl className="dashboard-counts">
+                  {counts.map(([label, value]) => (
+                    <div key={label} className="dashboard-count">
+                      <dt>{label}</dt>
+                      <dd>{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+              )}
+              <HeroSkyline />
+            </header>
             <ListingsGrid
               listings={properties}
               isLoading={isLoading}

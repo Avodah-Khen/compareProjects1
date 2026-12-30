@@ -691,8 +691,8 @@ single source) — don't add hex/rgba values here. Floating deep-blue glass
 }
 
 /* Full-width pages: the bar keeps its width there, in line with the page */
-body:has(.customer-profile-page, .admin-page) .header.scrolled { padding-inline: var(--space-3); }
-body:has(.customer-profile-page, .admin-page) .header.scrolled .header-navbar { max-width: 100%; }
+body:has(.customer-profile-page, .admin-page, .dashboard-shell) .header.scrolled { padding-inline: var(--space-3); }
+body:has(.customer-profile-page, .admin-page, .dashboard-shell) .header.scrolled .header-navbar { max-width: 100%; }
 
 @media (prefers-reduced-motion: reduce) {
   .header,
