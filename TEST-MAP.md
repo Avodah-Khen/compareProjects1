@@ -61,6 +61,7 @@ Auth column: `none` = no auth middleware. Mount points are in `backend/server.js
 | GET | /api/properties/localities-by-type | routes/propertyRoutes.js:38 | no | public | — | Property | no |
 | GET | /api/properties/featured | routes/propertyRoutes.js:42 | no | public | query (city) | Property | no |
 | GET | /api/properties/recent | routes/propertyRoutes.js:43 | no | public | query | Property | no |
+| GET | /api/properties/popular-comparisons | routes/propertyRoutes.js | no (readLimiter) | public | query (city) | Customer (compare lists, counted only), Property | fakeTests/popularComparisons.int.test.js |
 | GET | /api/properties/search | routes/propertyRoutes.js:44 | no (searchLimiter) | public | query (query, limit) | Property (via searchService) | no |
 | GET | /api/properties/localities/:city | routes/propertyRoutes.js:58 | no | public | params | Property | no |
 | GET | /api/properties/related/:id | routes/propertyRoutes.js:59 | no | public | params | Property (status approved, find :381) | no |

@@ -20,6 +20,7 @@ import { LISTED_BY, LISTING_STATUS, OWNER_MODEL } from '../constants/roles.js';
 import { changedFields } from '../utils/changedFields.js';
 import { verifyListingMedia } from '../services/listingMedia.js';
 import { buildListingSearch } from '../services/searchService.js';
+import { getPopularComparisonGroups } from '../services/popularComparisonService.js';
 import logger from '../utils/logger.js';
 import { safeErrorMeta } from '../utils/safeError.js';
 import { recordSourceOf } from '../utils/recordSource.js';
@@ -768,6 +769,13 @@ const getPropertyById = asyncHandler(async (req, res) => {
   res.json(withoutExactSpotForIndividuals(property));
 });
 
+/**
+ * GET /api/properties/popular-comparisons?city=
+ */
+const getPopularComparisons = asyncHandler(async (req, res) => {
+  res.json(await getPopularComparisonGroups(req.query.city));
+});
+
 // POST /api/properties/:id/view — a buyer opened the listing's page. Not counted
 // in the GET above: comparing and preloading use that too.
 // shortcut: only the client skips repeat visits; count per visitor if numbers get abused.
@@ -1288,6 +1296,7 @@ export {
   getLocalitiesByCity,
   getFeaturedProperties,
   getRecentProperties,
+  getPopularComparisons,
   getRelatedProperties,
   getProjectUnits,
   getAllApprovedProperties,

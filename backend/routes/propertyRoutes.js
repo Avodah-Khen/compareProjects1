@@ -20,6 +20,7 @@ import {
   getLocalitiesByCity,
   getFeaturedProperties,
   getRecentProperties,
+  getPopularComparisons,
   getRelatedProperties,
   getProjectUnits,
   getDevelopers,
@@ -42,6 +43,7 @@ router.get('/localities-by-type', publicLimiter, getPropertiesByType); // footer
 // ── Public – curated / discovery ──────────────────────────────
 router.get('/featured', readLimiter, getFeaturedProperties);//homepage hero
 router.get('/recent', readLimiter, getRecentProperties);//Recently added  homepage 
+router.get('/popular-comparisons', readLimiter, getPopularComparisons);//groups of three listings for Home, website and app
 router.get('/search', searchLimiter, searchProperties);//Full-text search — used by ExpandableSearchBar.same limiter can be reused* on any search surface; it's keyed per-IP.
 
 // ── Protected – developer CRUD (admin tokens are deliberately excluded here —
