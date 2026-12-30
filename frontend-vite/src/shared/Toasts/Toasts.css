@@ -31,6 +31,22 @@
   color: var(--color-ink);
 }
 
+/* A button inside the message, e.g. Undo */
+.site-toast__action {
+  margin-left: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  font: inherit;
+  font-weight: var(--weight-bold);
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.site-toast__action:hover { background: var(--color-primary-tint); }
+
+.site-toast__action:focus-visible,
 .site-toast__close:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
