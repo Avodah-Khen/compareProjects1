@@ -7,10 +7,12 @@ import request from "supertest";
 import app from "./helpers/testApp.js";
 import { startTestDb, stopTestDb, clearTestDb } from "./helpers/db.js";
 import { createProperty } from "./helpers/fixtures.js";
+import Property from "../models/Property.js";
 import { invalidatePropertyCaches } from "../utils/propertyCache.js";
 
 beforeAll(async () => {
   await startTestDb();
+  await Property.createIndexes(); // /search uses $text, which needs the text index built first
 });
 
 afterAll(async () => {
