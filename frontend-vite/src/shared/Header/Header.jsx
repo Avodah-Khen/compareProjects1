@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext, useCallback, useRef } from "react";
 import { Suspense } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import "./Header.css";
 import { Plus, Scale } from "lucide-react";
 import toast from "react-hot-toast";
@@ -13,7 +13,7 @@ import HeaderShortlistLink from "./Headercomponents/HeaderShortlistLink";
 import CitySelector from "./Headercomponents/CitySelector";
 import HeaderMegaMenu from "./Headercomponents/HeaderMegaMenu";
 import HeaderBrowseMenu from "./Headercomponents/HeaderBrowseMenu";
-import { OWNER_MENU, AGENT_MENU, BROWSE_MENUS } from "./Headercomponents/headerMenus";
+import { OWNER_MENU, AGENT_MENU, BUILDER_MENU, BUILDER_DASHBOARD_MENU, BROWSE_MENUS } from "./Headercomponents/headerMenus";
 
 import { useHeaderMenu } from "./hooks/useHeaderMenu";
 import { useHeaderScroll } from "./hooks/useHeaderScroll";
@@ -245,12 +245,10 @@ function Header() {
       <HeaderBrowseMenu menu={BROWSE_MENUS.rent} closeMenu={closeMenu} currentUser={currentUser} />
       <HeaderMegaMenu menu={OWNER_MENU} closeMenu={closeMenu} currentUser={currentUser} />
       <HeaderMegaMenu menu={AGENT_MENU} closeMenu={closeMenu} currentUser={currentUser} />
-      <li>
-        {/* need to add dropdown for Builder and agent */}
-        <Link to="/" className="header-nav-link" > 
-          For Builder
-        </Link>
-      </li>
+      <HeaderMegaMenu
+        menu={location.pathname === "/dashboard" ? BUILDER_DASHBOARD_MENU : BUILDER_MENU}
+        closeMenu={closeMenu}
+      />
     </ul>
   </li>
 
@@ -299,7 +297,7 @@ function Header() {
       </li>
       <li>
         {/* One entry for posting: signed-in customers go to the form, everyone else
-            picks their path on /post-property. Developer login lives in the footer. */}
+            picks their path on /post-property. Developers log in through "For Builder" above. */}
         <button
           className="post-property-btn"
           onClick={() => {

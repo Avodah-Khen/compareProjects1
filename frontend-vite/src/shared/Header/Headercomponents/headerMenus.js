@@ -1,4 +1,4 @@
-// Content of the "For Owners" and "For Agents" header menus (HeaderMegaMenu).
+// Content of the "For Owners", "For Agents" and "For Builder" header menus (HeaderMegaMenu).
 // signupPath is where "Post Property" (list item and banner button) goes when
 // signed out; postAs is the role it is meant for once signed in.
 // items are placeholders until those pages exist; they render as "Coming soon".
@@ -26,6 +26,27 @@ export const AGENT_MENU = Object.freeze({
     title: "Reach more buyers with your listings!",
     text: "Join as an agent and list for FREE",
   }),
+});
+
+// Developers have their own login and can't sign up themselves: postPath (used
+// signed in or out) opens /post-property on the Developer card, to request an account.
+export const BUILDER_MENU = Object.freeze({
+  label: "For Builder",
+  railLabel: "Builder Offerings",
+  postPath: "/post-property?role=developer",
+  links: Object.freeze([{ label: "Developer Login", to: "/login" }]),
+  items: ["Builder Services"],
+  banner: Object.freeze({
+    title: "Put your projects in front of buyers!",
+    text: "List your projects for FREE",
+  }),
+});
+
+// The same menu inside the developer dashboard, where they are already signed in
+export const BUILDER_DASHBOARD_MENU = Object.freeze({
+  ...BUILDER_MENU,
+  postPath: "/dashboard?tab=new",
+  links: Object.freeze([{ label: "My Listings", to: "/dashboard?tab=properties" }]),
 });
 
 // Content of the "Projects" / "Buy" / "Rent" header menus (HeaderBrowseMenu).
