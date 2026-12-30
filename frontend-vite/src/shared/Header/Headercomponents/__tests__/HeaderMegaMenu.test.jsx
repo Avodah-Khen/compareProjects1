@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import HeaderMegaMenu from "../HeaderMegaMenu";
-import { OWNER_MENU, AGENT_MENU } from "../headerMenus";
+import { OWNER_MENU, AGENT_MENU, BUILDER_MENU } from "../headerMenus";
 
 vi.mock("../../../../config/features", () => ({ CUSTOMER_LISTINGS_ENABLED: true }));
 
@@ -59,6 +59,19 @@ describe("HeaderMegaMenu", () => {
     );
     expect(screen.getByText("Agent Offerings")).toBeInTheDocument();
   });
+
+  it.each([["signed out", null], ["signed in as a customer", customer]])(
+    "For Builder, %s: developer login and the Developer card of Post Property",
+    (_name, user) => {
+      const { trigger } = renderMenu(BUILDER_MENU, vi.fn(), user);
+      fireEvent.click(trigger);
+
+      expect(screen.getByRole("link", { name: "Developer Login" })).toHaveAttribute("href", "/login");
+      const links = screen.getAllByRole("link", { name: /post property/i });
+      expect(links).toHaveLength(2);
+      links.forEach((link) => expect(link).toHaveAttribute("href", "/post-property?role=developer"));
+    }
+  );
 
   it.each([
     ["customer, For Owners", OWNER_MENU, customer, "/customer-profile?tab=post"],

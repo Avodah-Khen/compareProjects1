@@ -109,10 +109,12 @@ const STEPS = ["Pick who you are", "Sign in or sign up", "Add your property"];
 const PostProperty = () => {
   const { currentUser } = useContext(AuthContext);
   const [searchParams] = useSearchParams();
-  // Agent accounts and "For Agents" links (?role=agent) start on the Agent card
-  const [role, setRole] = useState(() =>
-    searchParams.get("role") === LISTED_BY.AGENT || isAgentAccount(currentUser) ? LISTED_BY.AGENT : LISTED_BY.OWNER
-  );
+  // "For Agents" / "For Builder" links (?role=…) and agent accounts start on their card
+  const [role, setRole] = useState(() => {
+    const linked = searchParams.get("role");
+    if (ROLES.includes(linked) && linked !== LISTED_BY.OWNER) return linked;
+    return isAgentAccount(currentUser) ? LISTED_BY.AGENT : LISTED_BY.OWNER;
+  });
   const [showPartnerForm, setShowPartnerForm] = useState(false);
   const navigate = useNavigate();
 

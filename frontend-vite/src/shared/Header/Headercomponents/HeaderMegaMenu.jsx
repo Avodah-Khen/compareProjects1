@@ -1,4 +1,4 @@
-// HeaderMegaMenu: the "For Owners" / "For Agents" dropdown in the header.
+// HeaderMegaMenu: the "For Owners" / "For Agents" / "For Builder" dropdown in the header.
 // Open/close behaviour is shared with HeaderBrowseMenu (hooks/useHoverMenu):
 // hover on desktop, click/touch/keyboard toggles, one menu at a time. Content comes from headerMenus.js. Post Property
 // goes to the signup page for visitors; signed in, see utils/postPropertyPath.js.
@@ -12,7 +12,8 @@ import "./HeaderMegaMenu.css";
 export default function HeaderMegaMenu({ menu, closeMenu, currentUser = null }) {
   const { open, close, toggle, rootRef, panelRef, rootProps } = useHoverMenu();
   const panelId = useId();
-  const postPath = currentUser ? postPropertyPath(currentUser, menu.postAs) : menu.signupPath;
+  const postPath =
+    menu.postPath ?? (currentUser ? postPropertyPath(currentUser, menu.postAs) : menu.signupPath);
 
   // A link was chosen: close this menu and the mobile drawer
   const handleNavigate = () => {
@@ -53,6 +54,13 @@ export default function HeaderMegaMenu({ menu, closeMenu, currentUser = null }) 
                 <span className="header-mega__badge">Free</span>
               </Link>
             </li>
+            {menu.links?.map(({ label, to }) => (
+              <li key={label}>
+                <Link to={to} className="header-mega__item" onClick={handleNavigate}>
+                  {label}
+                </Link>
+              </li>
+            ))}
             {menu.items.map((label) => (
               <li key={label}>
                 <span className="header-mega__item header-mega__item--soon">
