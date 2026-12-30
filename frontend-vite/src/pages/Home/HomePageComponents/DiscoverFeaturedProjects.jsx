@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useLocation } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Check, MapPin, Pause, Play, Plus, ShieldCheck, Star } from "lucide-react";
 
@@ -25,17 +26,40 @@ import {
 // It moves by itself, by the header arrows or by a swipe. Hovering or focusing a card slides a white details sheet up over it
 // (area, possession, price/sqft, Compare and "View property"). Enter/Space opens the sheet, Escape
 // closes it, a click opens the property.
+// With `nearby` it is the "Properties near {area}" row instead: any listing, nearest first, each
+// project once. Hidden until the visitor shares a location.
 const MAX_CARDS = 9;
+const NEAR_FROM = 24; // listings read for the nearby row
 const NO_PROJECTS = [];
 
-const DiscoverFeaturedProjects = () => {
+// The list endpoint returns projects with their flats, cheapest first. The card needs one listing
+// (its id opens the page, saves and compares), so it stands for the cheapest flat.
+const toListing = (project) => {
+  const unit = project.units?.[0];
+  if (!unit) return project;
+  const { value, unit: areaUnit } = unit.area ?? {};
+  return {
+    ...project,
+    ...unit,
+    pricePerSqft: areaUnit === "sqft" && value > 0 && unit.price > 0 ? Math.round(unit.price / value) : undefined,
+  };
+};
+
+// By name and city: one project can be saved under two projectKeys
+const onePerProject = (list) => {
+  const seen = new Set();
+  return list.filter((p) => {
+    const key = p.projectName ? `${p.projectName}|${p.city}`.toLowerCase() : p._id;
+    return !seen.has(key) && seen.add(key);
+  });
+};
+
+const DiscoverFeaturedProjects = ({ nearby = false }) => {
   const { city, setCity, place } = useCity();
   const near = place?.near; // nearest projects first once the visitor shares a location
   const { addToCompare, compareList } = useCompare();
 
   const [hoveredId, setHoveredId] = useState(null);
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -45,50 +69,21 @@ const DiscoverFeaturedProjects = () => {
   const truncate = (text, max = 100) =>
     text?.length > max ? `${text.slice(0, max)}…` : text;
 
-  /*
-   * Fetch featured projects whenever the selected city changes.
-   *
-   * The ignore flag prevents state updates if the component unmounts
-   * before the request finishes.
-   */
-  useEffect(() => {
-    let ignore = false;
-
-    const fetchFeatured = async () => {
-      try {
-        setLoading(true);
-
-        const endpoint = `/api/properties/featured?limit=${MAX_CARDS}${
+  // Cached, so Back to Home shows the row at once and the page doesn't jump
+  const { data: projects = NO_PROJECTS } = useQuery({
+    queryKey: ["home-projects", nearby ? "nearby" : "featured", city ?? "all", near],
+    queryFn: async () => {
+      const { data } = await API.get(
+        `/api/properties${nearby ? `?limit=${NEAR_FROM}` : `/featured?limit=${MAX_CARDS}`}${
           city ? `&city=${encodeURIComponent(city)}` : ""
-        }${near ? `&near=${near}` : ""}`;
-
-        const { data } = await API.get(endpoint);
-
-        if (!ignore) {
-          const list = Array.isArray(data)
-            ? data
-            : data?.properties || data?.data || [];
-          setProjects(list.slice(0, MAX_CARDS));
-        }
-      } catch (err) {
-        console.error("Failed to fetch featured projects:", err);
-
-        if (!ignore) {
-          setProjects([]);
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false);
-        }
-      }
-    };
-
-    fetchFeatured();
-
-    return () => {
-      ignore = true;
-    };
-  }, [city, near]);
+        }${near ? `&near=${near}` : ""}`
+      );
+      const list = Array.isArray(data) ? data : data?.properties || data?.data || [];
+      return (nearby ? onePerProject(list).map(toListing) : list).slice(0, MAX_CARDS);
+    },
+    enabled: !nearby || Boolean(near),
+    staleTime: 5 * 60 * 1000,
+  });
 
   /*
    * Synchronize the city in the URL with CityContext.
@@ -108,7 +103,7 @@ const DiscoverFeaturedProjects = () => {
   }, [location.search, city, setCity]);
 
   const { sectionRef, trackRef, ordered, overflows, playing, setPlaying, slide, handleTouch } =
-    useAutoCarousel(loading ? NO_PROJECTS : projects);
+    useAutoCarousel(projects);
 
   const handleKeyDown = (e, propertyId) => {
     // Enter/Space on a button inside the card must press that button
@@ -129,27 +124,36 @@ const DiscoverFeaturedProjects = () => {
    * Nothing is rendered while loading or when there are no featured
    * projects available.
    */
-  if (loading || projects.length === 0) {
+  if (projects.length === 0 || (nearby && !near)) {
     return null;
   }
 
   const allHref = city ? `/properties?city=${encodeURIComponent(city)}` : "/properties";
 
+  const headingId = nearby ? "dfp-near-heading" : "dfp-heading";
+  const kind = nearby ? "nearby" : "featured";
+
   return (
-    <section ref={sectionRef} className="dfp-section" aria-labelledby="dfp-heading">
+    <section ref={sectionRef} className="dfp-section" aria-labelledby={headingId}>
       <div className="dfp-header">
         <div>
-          <h2 id="dfp-heading" className="dfp-heading">
-            {city ? (
+          <h2 id={headingId} className="dfp-heading">
+            {nearby ? (
               <>
-                Handpicked projects {place ? "near" : "in"} <span className="dfp-heading-city">{place?.title ?? city}</span>
+                Properties near <span className="dfp-heading-city">{place?.title}</span>
+              </>
+            ) : city ? (
+              <>
+                Handpicked projects in <span className="dfp-heading-city">{city}</span>
               </>
             ) : (
               "Premium properties, handpicked for you"
             )}
           </h2>
           <p className="dfp-subtext">
-            Exclusive residential and commercial projects from India&apos;s most trusted developers.
+            {nearby
+              ? "The closest homes to you, nearest first."
+              : "Exclusive residential and commercial projects from India's most trusted developers."}
           </p>
         </div>
 
@@ -167,7 +171,7 @@ const DiscoverFeaturedProjects = () => {
               <button
                 type="button"
                 className="dfp-arrow"
-                aria-label="Previous featured projects"
+                aria-label={`Previous ${kind} projects`}
                 onClick={() => slide(-1)}
               >
                 <ArrowLeft size={18} aria-hidden="true" />
@@ -175,7 +179,7 @@ const DiscoverFeaturedProjects = () => {
               <button
                 type="button"
                 className="dfp-arrow"
-                aria-label="Next featured projects"
+                aria-label={`Next ${kind} projects`}
                 onClick={() => slide(1)}
               >
                 <ArrowRight size={18} aria-hidden="true" />
@@ -186,7 +190,7 @@ const DiscoverFeaturedProjects = () => {
             type="button"
             className="dfp-cta"
             onClick={() => navigate(allHref)}
-            aria-label="View all featured projects"
+            aria-label={`Explore all projects, ${kind}`}
           >
             <span>Explore all<span className="dfp-cta-more"> projects</span></span>
             <ArrowRight size={16} aria-hidden="true" />
@@ -197,7 +201,7 @@ const DiscoverFeaturedProjects = () => {
       <div
         className="dfp-cards"
         role="list"
-        aria-label="Featured property cards"
+        aria-label={nearby ? "Nearby property cards" : "Featured property cards"}
         ref={trackRef}
         onPointerDown={handleTouch}
         onWheel={handleTouch}
@@ -258,10 +262,12 @@ const DiscoverFeaturedProjects = () => {
               />
 
               <div className="dfp-card-tags" aria-hidden="true">
-                <span className="dfp-tag dfp-tag--featured">
-                  <Star size={12} aria-hidden="true" />
-                  Featured
-                </span>
+                {!nearby && (
+                  <span className="dfp-tag dfp-tag--featured">
+                    <Star size={12} aria-hidden="true" />
+                    Featured
+                  </span>
+                )}
                 <span className={`dfp-tag${property.reraNumber ? " dfp-tag--rera" : ""}`}>
                   {property.reraNumber && <ShieldCheck size={12} aria-hidden="true" />}
                   {property.reraNumber ? "RERA approved" : "RERA applied"}

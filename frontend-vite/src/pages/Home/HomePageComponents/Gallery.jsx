@@ -42,14 +42,16 @@ const toArc = (places) => {
 
 const Gallery = () => {
   const navigate = useNavigate();
-  const { city } = useCity();
+  const { city, place } = useCity();
+  const near = place?.near; // with a shared location: the places around it
   const field = city ? 'locality' : 'city';
 
   const { data: places = [] } = useQuery({
-    queryKey: ['gallery-places', city ?? 'all'],
+    queryKey: ['gallery-places', city ?? 'all', near],
     queryFn: async () => {
       const params = new URLSearchParams({ limit: SAMPLE_SIZE });
       if (city) params.append('city', city);
+      if (near) params.append('near', near);
       const res = await API.get(`/api/properties?${params}`);
       return groupPlaces(Array.isArray(res.data?.data) ? res.data.data : [], field);
     },

@@ -66,6 +66,11 @@ function Home() {
         <section><BrowseByType /></section>
       </SectionErrorBoundary>
 
+      {/* Only with a shared location */}
+      <SectionErrorBoundary name="nearby-properties">
+        <DiscoverFeaturedProjects nearby />
+      </SectionErrorBoundary>
+
       <SectionErrorBoundary name="featured-projects">
       <section>
       <DiscoverFeaturedProjects />
