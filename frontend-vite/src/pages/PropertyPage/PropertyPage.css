@@ -311,20 +311,16 @@ html:has(.pp-root) body { background: none; }
 
 .pp-read-more:hover { text-decoration: underline; }
 
-/* ── Sidebar: stays in view; scrolls inside on short screens ── */
+/* ── Sidebar: stays in view. Taller than the screen, it moves with the page
+   and stops once its last row shows (height set in PropertyPage.jsx) ── */
 .pp-sidebar {
   position: sticky;
-  top: var(--pp-sticky-top);
+  top: min(var(--pp-sticky-top), 100vh - var(--pp-sidebar-height, 0px) - var(--space-2) - var(--compare-bar-height, 0px));
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
   gap: var(--space-3);
   width: 360px;
-  max-height: calc(100vh - var(--pp-sticky-top) - var(--space-2) - var(--compare-bar-height, 0px));
-  overflow-y: auto;
-  border-radius: var(--radius-lg);
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-line-strong) transparent;
 }
 
 .pp-sidebar > * { flex-shrink: 0; }
@@ -364,7 +360,7 @@ html:has(.pp-root) body { background: none; }
 /* ── Smaller screens ── */
 @media (max-width: 1060px) {
   .pp-layout { flex-direction: column; align-items: stretch; }
-  .pp-sidebar { position: static; width: 100%; max-height: none; }
+  .pp-sidebar { position: static; width: 100%; }
 }
 
 @media (max-width: 768px) {
