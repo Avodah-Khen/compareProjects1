@@ -1,365 +1,72 @@
-/* src/pages/Auth/DeveloperAdminAuth/LoginPage.css — developer/admin sign in (/login)
-   Every class is devlogin- prefixed so it can't collide with other routes'
-   global CSS. Colours, fonts and sizes come from styles/tokens.css
-   (single source); the only extra colours are the on-dark ones declared
-   once on .devlogin-page below. Fonts (Onest/Plus Jakarta Sans) load in index.html. */
+/* LoginPage.css — developer/admin sign in (/login).
+   The card, panel, fields and buttons are the customer login's (cauth- classes,
+   CustomerAuth/authStyles). Only what that page doesn't have is here. */
 
-/* shared/Header is fixed and has no spacer, so the page starts below it. */
-.devlogin-page {
-  --devlogin-gutter: var(--space-5);
-  /* Text, lines and fills on the violet panel and the purple button. */
-  --devlogin-on-dark: var(--color-on-dark);
-  --devlogin-on-dark-muted: color-mix(in srgb, var(--color-on-dark) 80%, transparent);
-  --devlogin-on-dark-line: color-mix(in srgb, var(--color-on-dark) 20%, transparent);
-  --devlogin-on-dark-fill: color-mix(in srgb, var(--color-on-dark) 10%, transparent);
-  padding-top: var(--site-header-height);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-family: var(--font-body);
-  font-size: var(--text-body);
-  line-height: 1.5;
-}
+.devlogin-notes { text-align: center; }
 
-/* Small screens: sign-in card first, info panel below it. */
-.devlogin-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    "main"
-    "panel";
-}
-
-/* ── Sign-in card ─────────────────────────────────────────── */
-
-.devlogin-main {
-  grid-area: main;
+/* "Don't have an account?": developers can't sign up themselves */
+.devlogin-access {
   display: flex;
-  justify-content: center;
+  flex-wrap: wrap;
   align-items: center;
-  padding: var(--space-6) var(--devlogin-gutter);
-}
-
-.devlogin-card {
-  width: 100%;
-  max-width: 440px;
-}
-
-.devlogin-pill {
-  display: inline-block;
-  padding: 2px var(--space-3);
-  border-radius: var(--radius-full);
+  gap: var(--space-3) var(--space-4);
+  margin: var(--space-5) 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
   background: var(--color-primary-tint);
-  color: var(--color-primary-dark);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
 }
 
-.devlogin-title {
-  margin: var(--space-3) 0 var(--space-5);
+.devlogin-access > div { flex: 1 1 220px; }
+
+.devlogin-access h2 {
+  margin: 0 0 var(--space-1);
   font-family: var(--font-heading);
-  font-size: var(--text-2xl);
-  font-weight: var(--weight-bold);
-  line-height: 1.2;
-  color: var(--color-ink);
-}
-
-.devlogin-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.devlogin-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.devlogin-label-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--space-3);
-}
-
-.devlogin-label {
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  color: var(--color-ink);
-}
-
-.devlogin-input {
-  width: 100%;
-  height: var(--control-height);
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font: inherit;
-  font-size: var(--text-body);
-  box-sizing: border-box;
-  transition: border-color var(--dur-fast) var(--ease-out),
-              box-shadow var(--dur-fast) var(--ease-out);
-}
-
-.devlogin-input::placeholder {
-  color: var(--color-placeholder);
-}
-
-.devlogin-input:focus {
-  outline: none;
-  border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px var(--color-surface-tint-strong);
-}
-
-.devlogin-password {
-  position: relative;
-}
-
-/* Room for the eye button. */
-.devlogin-input--password {
-  padding-right: var(--space-7);
-}
-
-/* Hide Edge's built-in reveal icon so there's only our eye button. */
-.devlogin-input--password::-ms-reveal,
-.devlogin-input--password::-ms-clear {
-  display: none;
-}
-
-.devlogin-show {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 36px;
-  padding: 0;
-  border: none;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-ink-muted);
-  cursor: pointer;
-}
-
-.devlogin-show:hover {
-  background: var(--color-primary-tint);
-  color: var(--color-primary-dark);
-}
-
-/* Text-style buttons and links on the white side. */
-.devlogin-textlink {
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--color-primary-dark);
-  font: inherit;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.devlogin-access p {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  color: var(--color-ink-muted);
+}
+
+.devlogin-access-btn {
+  height: var(--control-height);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
   cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
-.devlogin-textlink:hover,
-.devlogin-link:hover {
-  text-decoration: underline;
+.devlogin-access-btn:hover {
+  background: var(--color-primary);
+  color: var(--color-on-dark);
 }
 
-.devlogin-show:focus-visible,
-.devlogin-textlink:focus-visible,
-.devlogin-link:focus-visible,
-.devlogin-submit:focus-visible {
+.devlogin-link {
+  font-weight: var(--weight-semibold);
+  color: var(--color-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.devlogin-link:hover { text-decoration: underline; }
+
+.devlogin-access-btn:focus-visible,
+.devlogin-link:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
 }
 
-.devlogin-submit {
-  width: 100%;
-  height: 48px;
-  margin-top: var(--space-1);
-  border: none;
-  border-radius: var(--radius-sm);
-  background: var(--color-primary);
-  color: var(--devlogin-on-dark);
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-  transition: background var(--dur-fast) var(--ease-out);
-}
-
-.devlogin-submit:hover:not(:disabled) {
-  background: var(--color-primary-dark);
-}
-
-.devlogin-submit:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.devlogin-help {
-  margin: 0;
-  font-size: var(--text-help);
-  color: var(--color-ink-muted);
-}
-
-/* Owner / agent links under the card. */
-.devlogin-others {
-  margin-top: var(--space-5);
-  padding-top: var(--space-4);
-  border-top: 1px solid var(--color-line);
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  color: var(--color-ink-muted);
-}
-
-.devlogin-others p {
-  margin: 0;
-}
-
-.devlogin-link {
-  color: var(--color-primary-dark);
-  font-weight: var(--weight-semibold);
-  text-decoration: none;
-}
-
-/* ── Info panel ───────────────────────────────────────────── */
-
-.devlogin-panel {
-  grid-area: panel;
-  background: var(--color-primary-deep);
-  color: var(--devlogin-on-dark);
-  padding: var(--space-6) var(--devlogin-gutter);
-}
-
-.devlogin-panel-inner {
-  max-width: 560px;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-}
-
-.devlogin-eyebrow {
-  margin: 0 0 var(--space-3);
-  color: var(--color-surface-tint-strong);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-}
-
-.devlogin-panel-title {
-  margin: 0;
-  font-family: var(--font-heading);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-semibold);
-  line-height: 1.25;
-  color: var(--devlogin-on-dark);
-}
-
-.devlogin-features {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.devlogin-features li {
-  display: flex;
-  gap: var(--space-4);
-  align-items: flex-start;
-}
-
-.devlogin-feature-icon {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-sm);
-  background: var(--devlogin-on-dark-fill);
-  color: var(--color-surface-tint-strong);
-}
-
-.devlogin-features h3,
-.devlogin-access h3 {
-  margin: 0 0 2px;
-  font-family: var(--font-body);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  color: var(--devlogin-on-dark);
-}
-
-.devlogin-features p,
-.devlogin-access p {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--devlogin-on-dark-muted);
-}
-
-.devlogin-access {
-  margin-top: auto; /* sits at the bottom of the panel on wide screens */
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--devlogin-on-dark-line);
-  border-radius: var(--radius-md);
-}
-
-.devlogin-access-btn {
-  margin-top: var(--space-2);
-  padding: 0;
-  border: none;
-  background: none;
-  color: var(--devlogin-on-dark);
-  font: inherit;
-  font-size: var(--text-sm);
-  font-weight: var(--weight-semibold);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.devlogin-access-btn:focus-visible {
-  outline: 2px solid var(--devlogin-on-dark);
-  outline-offset: 2px;
-}
-
-/* ── Breakpoints (gutters mirror PostProperty / Breadcrumbs) ── */
-
-@media (min-width: 640px) {
-  .devlogin-page { --devlogin-gutter: 28px; }
-}
-
-/* Wide screens: panel left, card right, together filling the screen below the header. */
-@media (min-width: 960px) {
-  .devlogin-page { --devlogin-gutter: 32px; }
-
-  .devlogin-split {
-    min-height: calc(100vh - var(--site-header-height));
-    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-    grid-template-areas: "panel main";
-  }
-
-  .devlogin-panel {
-    padding: var(--space-7) var(--space-7) var(--space-6);
-  }
-
-  .devlogin-panel-title {
-    font-size: var(--text-3xl);
-  }
-
-  .devlogin-main {
-    padding: var(--space-7) var(--space-6);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .devlogin-input,
-  .devlogin-submit {
-    transition: none;
-  }
+@media (max-width: 560px) {
+  .devlogin-access-btn { width: 100%; }
 }

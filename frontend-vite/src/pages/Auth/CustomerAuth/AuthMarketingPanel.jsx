@@ -1,5 +1,5 @@
 // frontend-vite/src/pages/Auth/CustomerAuth/AuthMarketingPanel.jsx
-// Left half of the customer/agent login and signup card: a navy panel with what
+// Left half of the customer/agent/developer login and signup card: a navy panel with what
 // posting on CompareProjects gives you, above the Home hero's skyline.
 import { Check } from "lucide-react";
 import HeroSkyline from "../../Home/HomePageComponents/HeroSkyline";
@@ -25,10 +25,19 @@ const COPY = {
       "Every listing is reviewed before it goes live",
     ],
   },
+  developer: {
+    eyebrow: "For developers",
+    title: "Your projects on CompareProjects, in one place",
+    points: [
+      "Update prices, configurations, photos and RERA details",
+      "See which listings are live and which are in review",
+      "Reach our support team from your dashboard",
+    ],
+  },
 };
 
-const AuthMarketingPanel = ({ isAgent = false }) => {
-  const copy = isAgent ? COPY.agent : COPY.owner;
+const AuthMarketingPanel = ({ isAgent = false, isDeveloper = false }) => {
+  const copy = isDeveloper ? COPY.developer : isAgent ? COPY.agent : COPY.owner;
 
   return (
     <aside className="cauth-panel skyline-on-navy" aria-labelledby="cauth-panel-title">
