@@ -16,11 +16,11 @@
 .city-trigger {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1);
 
-  min-width: 132px;
-  height: var(--control-height);
-  padding: 0 var(--space-3);
+  max-width: 150px; /* longer names end in "…" */
+  height: 36px;
+  padding: 0 var(--space-2);
 
   background: transparent;
   border: 1px solid var(--color-on-dark-line);
@@ -28,7 +28,7 @@
 
   color: var(--color-on-dark);
   font-family: var(--font-body);
-  font-size: var(--text-body);
+  font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 
   cursor: pointer;
@@ -47,13 +47,129 @@
 }
 
 .city-trigger-pin {
+  position: relative;
+  display: inline-flex;
   flex-shrink: 0;
 }
 
 .city-trigger-label {
+  min-width: 0;
   color: var(--color-on-dark);
   overflow: hidden;
   text-overflow: ellipsis;
+  animation: cityNameIn var(--dur-medium) var(--ease-out);
+}
+
+/* The font's own line height leaves the text 1px low here (not at the phone size) */
+@media (min-width: 554px) {
+  .city-trigger-label { line-height: 1.5; }
+}
+
+@keyframes cityNameIn {
+  from { opacity: 0; transform: translateY(6px); }
+}
+
+/* -----------------------------------------
+   FINDING THE LOCATION — rings spread from the pin, which hops
+------------------------------------------ */
+.city-locate-icon {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.city-locate-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.city-locate-text strong,
+.city-locate-text small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* With a found location the name leads, in text colour */
+.city-locate-text small + strong {
+  font-size: var(--text-body);
+  color: var(--color-ink);
+}
+
+.city-locate-refresh { transition: transform var(--dur-medium) var(--ease-out); }
+.city-locate:hover .city-locate-refresh { transform: rotate(90deg); }
+
+.is-locating .city-trigger-pin svg {
+  animation: cityPinHop 1.2s ease-in-out infinite;
+}
+
+.is-locating .city-locate-icon { --ring-size: 1.35; }
+
+.is-locating .city-locate-icon svg {
+  animation: cityTargetTurn 2.4s linear infinite;
+}
+
+.is-locating .city-trigger-pin::before,
+.is-locating .city-trigger-pin::after,
+.is-locating .city-locate-icon::before,
+.is-locating .city-locate-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid currentColor;
+  border-radius: var(--radius-full);
+  opacity: 0;
+  pointer-events: none;
+  animation: cityRing 1.8s ease-out infinite;
+}
+
+.is-locating .city-trigger-pin::after,
+.is-locating .city-locate-icon::after {
+  animation-delay: 0.9s;
+}
+
+@keyframes cityPinHop {
+  0%, 60%, 100% { transform: none; }
+  30% { transform: translateY(-3px); }
+}
+
+@keyframes cityTargetTurn {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes cityRing {
+  from { opacity: 0.7; transform: scale(0.5); }
+  to { opacity: 0; transform: scale(var(--ring-size, 2.1)); }
+}
+
+/* Stands where the address will be */
+.city-locate-skeleton {
+  display: block;
+  width: 180px;
+  max-width: 100%;
+  height: 8px;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-primary) 12%, transparent) 25%,
+    color-mix(in srgb, var(--color-primary) 32%, transparent) 50%,
+    color-mix(in srgb, var(--color-primary) 12%, transparent) 75%
+  );
+  background-size: 200% 100%;
+  animation: citySkeleton 1.4s linear infinite;
+}
+
+@keyframes citySkeleton {
+  from { background-position: 200% 0; }
+  to { background-position: 0 0; }
 }
 
 .city-trigger-chevron {
@@ -65,9 +181,7 @@
 /* Phones: a smaller trigger, so logo + city name + ☰ fit in one row */
 @media (max-width: 553px) {
   .city-trigger {
-    min-width: 0;
     max-width: 128px;
-    gap: var(--space-1);
     font-size: var(--text-help);
   }
 
@@ -81,6 +195,8 @@
     right: var(--space-4);
     width: auto;
     max-width: none;
+    max-height: calc(100dvh - var(--site-header-height) - var(--space-4));
+    overflow-y: auto;
   }
 }
 
@@ -181,7 +297,7 @@
   gap: var(--space-3);
   width: 100%;
   margin-top: var(--space-3);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-3);
   border: none;
   border-radius: var(--radius-md);
   background: var(--color-primary-tint);
@@ -366,14 +482,123 @@
 }
 
 /* -----------------------------------------
-   NO CITIES MESSAGE
+   SUGGESTIONS WHILE TYPING
 ------------------------------------------ */
-.no-cities {
-  grid-column: 1 / -1;
-  text-align: center;
-  padding: var(--space-6) var(--space-5);
-  color: var(--color-ink-muted);
+.city-suggestions {
+  margin-top: var(--space-3);
+  max-height: 220px; /* about four results, then it scrolls */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+
+/* Results take the place of the location button; the cities stay in view */
+.city-suggestions:has(.city-suggestion, .city-suggestion-skeleton) ~ .city-locate { display: none; }
+
+.city-suggestion,
+.city-suggestion-skeleton,
+.city-suggestions-none {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-2);
+}
+
+.city-suggestion {
+  border: none;
+  border-radius: var(--radius-md);
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out);
+}
+
+.city-suggestion:hover,
+.city-suggestion:focus-visible {
+  background: var(--color-primary-tint);
+}
+
+.city-suggestion:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -2px;
+}
+
+.city-suggestion-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.city-suggestion:hover .city-suggestion-icon { background: var(--color-surface); }
+
+.city-suggestion-text { min-width: 0; }
+
+.city-suggestion strong,
+.city-suggestion small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.city-suggestion strong,
+.city-suggestions-none strong {
   font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.city-suggestion small,
+.city-suggestions-none small {
+  font-size: var(--text-xs);
+  color: var(--color-ink-muted);
+}
+
+/* Searching: rows in the shape of the results, with light moving across */
+.city-suggestion-skeleton i,
+.city-suggestion-skeleton b {
+  display: block;
+  border-radius: var(--radius-full);
+  background: linear-gradient(
+    90deg,
+    var(--color-line) 25%,
+    var(--color-surface-subtle) 50%,
+    var(--color-line) 75%
+  );
+  background-size: 200% 100%;
+  animation: citySkeleton 1.4s linear infinite;
+}
+
+.city-suggestion-skeleton i { width: 32px; height: 32px; flex-shrink: 0; }
+.city-suggestion-skeleton b { width: 150px; height: 10px; }
+.city-suggestion-skeleton b + b { width: 90px; height: 8px; margin-top: var(--space-2); }
+.city-suggestion-skeleton:nth-child(2) { opacity: 0.7; }
+.city-suggestion-skeleton:nth-child(3) { opacity: 0.4; }
+
+.city-suggestions-none {
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-subtle);
+}
+
+.city-suggestions-none svg {
+  flex-shrink: 0;
+  color: var(--color-ink-muted);
+}
+
+.city-suggestions-none strong,
+.city-suggestions-none small {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
 /* -----------------------------------------
@@ -384,6 +609,7 @@
   .city-icon,
   .city-trigger,
   .city-search,
+  .city-locate-refresh,
   .reset-btn {
     transition: none;
   }
@@ -392,7 +618,17 @@
     transform: none;
   }
 
-  .city-dropdown {
+  .city-dropdown,
+  .city-trigger-label,
+  .city-locate-skeleton,
+  .city-suggestion-skeleton i,
+  .city-suggestion-skeleton b,
+  .is-locating .city-trigger-pin svg,
+  .is-locating .city-locate-icon svg,
+  .is-locating .city-trigger-pin::before,
+  .is-locating .city-trigger-pin::after,
+  .is-locating .city-locate-icon::before,
+  .is-locating .city-locate-icon::after {
     animation: none;
   }
 }

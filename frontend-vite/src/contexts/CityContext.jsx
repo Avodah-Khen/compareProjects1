@@ -36,7 +36,8 @@ export const readStoredCity = () => {
   }
 };
 
-// The detected address: { title, address, city, near: "lat,lng", at }.
+// The detected address: { title, road, city, near: "lat,lng", at }, or a place
+// chosen by hand: the same with `picked: true` instead of `at`.
 const PLACE_KEY = "detectedPlace";
 const readStoredPlace = () => {
   try {

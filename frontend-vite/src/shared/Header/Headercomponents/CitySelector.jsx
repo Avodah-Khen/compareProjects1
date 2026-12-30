@@ -1,18 +1,19 @@
 //frontend-vite/src/shared/Header/Headercomponents/CitySelector.jsx
-import { useState, useRef, useMemo, useCallback } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 
-import { Search, MapPin, ChevronDown, LocateFixed } from "lucide-react";
+import { Search, MapPin, ChevronDown, LocateFixed, RotateCw } from "lucide-react";
 import { TOP_SELECTOR_CITIES } from "../../../database/citySelectorData";
 import { useHoverMenu } from "../hooks/useHoverMenu";
-import { useDetectLocation } from "../hooks/useDetectLocation";
+import { rememberCityChosen, useDetectLocation } from "../hooks/useDetectLocation";
 import { useCity, DEFAULT_CITY } from "../../../contexts/CityContext";
+import CitySuggestions from "./CitySuggestions";
 import LocationDialog from "./LocationDialog";
 import "./CitySelector.css";
 
 /**
  * CitySelector component allows users to select a city from a dropdown list,
- * search through cities, or reset the selection.
+ * search cities and areas with suggestions while typing, or reset the selection.
  * It updates the URL parameters when a city is selected on the properties page.
  */
  export default function CitySelector() {
@@ -47,7 +48,7 @@ import "./CitySelector.css";
     }
   }, [setCity, navigate, location, close]);
 
-  // Asks by itself only on Home, and never over a link that names a city
+  // Starts by itself only on Home, and never over a link that names a city
   const { detect, detecting, cancel, dialog, closeDialog } = useDetectLocation({
     onCity: applyCity,
     autoStart: location.pathname === "/" && !new URLSearchParams(location.search).has("city"),
@@ -58,6 +59,7 @@ import "./CitySelector.css";
    */
   const handleSelectCity = useCallback((selectedCity) => {
     cancel();
+    rememberCityChosen(true);
     setPlace(null);
     applyCity(selectedCity);
   }, [cancel, setPlace, applyCity]);
@@ -70,22 +72,43 @@ import "./CitySelector.css";
   }, [handleSelectCity]);
 
   /**
-   * Filter cities based on search
+   * A suggested place becomes the location, as if it was detected; a city is
+   * selected; an area known only by name opens its listings
    */
-  const filteredCities = useMemo(() => {
-    const term = search.trim().toLowerCase();
-    if (!term) return TOP_SELECTOR_CITIES;
+  const handlePick = (item) => {
+    if (item.near) {
+      cancel();
+      setPlace({ title: item.title, city: item.city, near: item.near, picked: true });
+      applyCity(item.city);
+      return;
+    }
+    if (!item.localities) {
+      handleSelectCity(item.city);
+      return;
+    }
+    cancel();
+    rememberCityChosen(true);
+    setPlace(null);
+    setCity(item.city);
+    close();
+    setSearch("");
+    // On the listings page the other filters stay
+    const params = new URLSearchParams(location.pathname === "/properties" ? location.search : "");
+    params.set("city", item.city);
+    params.delete("locality");
+    item.localities.forEach((name) => params.append("locality", name));
+    navigate(`/properties?${params.toString()}`);
+  };
 
-    return TOP_SELECTOR_CITIES.filter(({ name }) =>
-      name.toLowerCase().includes(term)
-    );
-  }, [search]);
+  const detected = place && !place.picked && !detecting ? place : null;
 
   return (
     <div className="city-wrapper" ref={rootRef} {...rootProps}>
       {/* Trigger */}
       <button
-        className="city-trigger"
+        className={`city-trigger${detecting ? " is-locating" : ""}`}
+        aria-busy={detecting}
+        title={place?.title || city} // long names are cut with "…"
         onClick={() => {
           toggle();
           // Focus the search only on click: on hover it would keep the menu
@@ -95,8 +118,11 @@ import "./CitySelector.css";
         aria-expanded={open}
         aria-haspopup="listbox"
       >
-        <MapPin size={16} className="city-trigger-pin" aria-hidden="true" />
-        <span className="city-trigger-label">{place?.title || city || DEFAULT_CITY}</span>
+        <span className="city-trigger-pin" aria-hidden="true"><MapPin size={16} /></span>
+        {/* key: a new name slides in */}
+        <span className="city-trigger-label" key={detecting && !place ? "locating" : place?.title || city}>
+          {detecting && !place ? "Locating…" : place?.title || city || DEFAULT_CITY}
+        </span>
         <ChevronDown size={16} className="city-trigger-chevron" aria-hidden="true" />
       </button>
 
@@ -110,19 +136,33 @@ import "./CitySelector.css";
             <Search size={16} />
             <input
               type="text"
-              placeholder="Select or type your city"
+              placeholder="Type a city, area or road"
+              aria-label="Search city, area or road"
+              autoComplete="off"
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                cancel(); // typing means choosing by hand
+                setSearch(e.target.value);
+              }}
+              onKeyDown={(e) => {
+                // Enter takes the first suggestion
+                if (e.key === "Enter") rootRef.current?.querySelector(".city-suggestion")?.click();
+              }}
               ref={inputRef}
             />
           </div>
 
-          <button type="button" className="city-locate" onClick={() => detect()} disabled={detecting}>
-            <LocateFixed size={18} aria-hidden="true" />
-            <span aria-live="polite">
-              <strong>{detecting ? "Finding your location…" : "Use my current location"}</strong>
-              {place && !detecting && <small>{place.address}{place.accuracy > 0 && ` (within about ${place.accuracy} m)`}</small>}
+          {search.trim() && <CitySuggestions term={search.trim()} selectedCity={city} onPick={handlePick} />}
+
+          <button type="button" className={`city-locate${detecting ? " is-locating" : ""}`} onClick={() => detect()} disabled={detecting}>
+            <span className="city-locate-icon" aria-hidden="true"><LocateFixed size={18} /></span>
+            <span className="city-locate-text" aria-live="polite">
+              {detected && <small>Your current location</small>}
+              <strong>{detecting ? "Finding your location…" : detected?.title ?? "Use my current location"}</strong>
+              {detecting && <span className="city-locate-skeleton" />}
+              {detected && <small>{[...new Set([detected.road, detected.city])].filter((name) => name && name !== detected.title).join(", ")}</small>}
             </span>
+            {detected && <RotateCw size={16} className="city-locate-refresh" aria-label="Update" />}
           </button>
 
           {/* Actions */}
@@ -138,24 +178,20 @@ import "./CitySelector.css";
           <p className="city-title">Top cities</p>
 
           <div className="city-grid">
-            {filteredCities.length === 0 ? (
-              <p className="no-cities">No cities found</p>
-            ) : (
-              filteredCities.map(({ name, icon: Icon }) => (
-                <button
-                  key={name}
-                  className="city-item"
-                  onClick={() => handleSelectCity(name)}
-                  role="option"
-                  aria-selected={city === name}
-                >
-                  <div className="city-icon">
-                    <Icon size={24} strokeWidth={1.5} />
-                  </div>
-                  <span>{name}</span>
-                </button>
-              ))
-            )}
+            {TOP_SELECTOR_CITIES.map(({ name, icon: Icon }) => (
+              <button
+                key={name}
+                className="city-item"
+                onClick={() => handleSelectCity(name)}
+                role="option"
+                aria-selected={city === name}
+              >
+                <div className="city-icon">
+                  <Icon size={24} strokeWidth={1.5} />
+                </div>
+                <span>{name}</span>
+              </button>
+            ))}
           </div>
         </div>
       )}

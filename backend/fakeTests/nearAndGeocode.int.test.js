@@ -61,18 +61,53 @@ describe("GET /api/geocode/reverse", () => {
   };
 
   it("returns the place, sends rounded coordinates, and caches", async () => {
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: async () => answer });
+    const fetchMock = vi.fn(async (url) => ({ ok: true, json: async () => (url.includes("photon") ? { features: [] } : url.includes("zoom=13") ? { name: "Borivali West", addresstype: "suburb" } : answer) }));
     vi.stubGlobal("fetch", fetchMock);
     const get = () => request(app).get("/api/geocode/reverse").query({ lat: 19.2304567, lon: 72.8501234 });
     const res = await get();
     await get();
     expect(res.body).toEqual({
       title: "Borivali West",
+      road: "SV Road",
       address: "SV Road, Borivali West, Mumbai Suburban, Maharashtra, 400092",
       areas: ["Mumbai Suburban", "Maharashtra"],
     });
-    expect(fetchMock).toHaveBeenCalledTimes(2); // Nominatim and Photon, once each
-    expect(fetchMock.mock.calls[0][0]).toContain("lat=19.2305&lon=72.8501&");
+    expect(fetchMock).toHaveBeenCalledTimes(3); // Nominatim twice and Photon, once each
+    expect(fetchMock.mock.calls[1][0]).toContain("lat=19.2305&lon=72.8501&");
+  });
+
+  // Real positions and Nominatim answers, 30 Dec 2026
+  it.each([
+    ["Hill Road", 19.055, 72.8305, "Bandra West"],
+    ["Khar station", 19.0695, 72.8385, "Khar"],
+  ])("between Bandra West and Khar, names the closer one: %s", async (_name, lat, lon, title) => {
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      if (url.includes("photon")) return { ok: false, status: 503 };
+      const body = url.includes("/search?")
+        ? [{ lat: "19.0725", lon: "72.8337", addresstype: "suburb" }, { lat: "19.055", lon: "72.8305", addresstype: "restaurant" }]
+        : url.includes("zoom=13")
+          ? { name: "Bandra West", addresstype: "suburb", lat: "19.0583", lon: "72.8303" }
+          : { display_name: "Some Road, Khar, H/W Ward, Mumbai, Maharashtra, India", address: { road: "Some Road", suburb: "Khar", city: "Mumbai" } };
+      return { ok: true, json: async () => body };
+    }));
+    const res = await request(app).get("/api/geocode/reverse").query({ lat, lon });
+    expect(res.body).toMatchObject({ title, address: `Some Road, ${title}, H/W Ward, Mumbai, Maharashtra` });
+  });
+
+  it("keeps the first name on a near tie, or when the second check fails", async () => {
+    const malad = { display_name: "Kurar, Malad East, Mumbai, India", address: { suburb: "Malad East", city: "Mumbai" } };
+    let widerUp = true;
+    vi.stubGlobal("fetch", vi.fn(async (url) => {
+      if (url.includes("photon") || (url.includes("zoom=13") && !widerUp)) return { ok: false, status: 503 };
+      const body = url.includes("/search?")
+        ? [{ lat: "19.0100", lon: "72.8", addresstype: "suburb" }]
+        : url.includes("zoom=13") ? { name: "Dindoshi", addresstype: "suburb", lat: "18.9905", lon: "72.8" } : malad;
+      return { ok: true, json: async () => body };
+    }));
+    const title = async (lat) => (await request(app).get("/api/geocode/reverse").query({ lat, lon: 72.8 })).body.title;
+    expect(await title(19)).toBe("Malad East");
+    widerUp = false;
+    expect(await title(18.99)).toBe("Malad East");
   });
 
   it("names the locality, not the municipal ward", () => {
