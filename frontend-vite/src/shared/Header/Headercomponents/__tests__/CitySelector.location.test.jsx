@@ -266,7 +266,8 @@ describe("CitySelector suggestions", () => {
     open("/properties?city=Pune&locality=Baner&bhk=2");
     type("bandra");
     const option = await screen.findByRole("option", { name: /Bandra West/ });
-    expect(screen.getAllByRole("option", { name: /Bandra/ })).toHaveLength(2); // + Bandra East, our own
+    await screen.findByRole("option", { name: /Bandra East/ }); // our own list loads separately
+    expect(screen.getAllByRole("option", { name: /Bandra/ })).toHaveLength(2);
     expect(option).toHaveTextContent("Bandra WestMumbai, Maharashtra");
     fireEvent.click(option);
     expect(trigger()).toHaveTextContent("Bandra West");
