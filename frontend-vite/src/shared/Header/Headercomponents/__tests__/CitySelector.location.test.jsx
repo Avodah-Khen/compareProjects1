@@ -167,12 +167,14 @@ describe("CitySelector location", () => {
 
     it.each([["granted", "Baner"], ["prompt", "Allow location"]])("blocked: shows the steps, and notices a change to %s in the settings", async (state, shown) => {
       const status = Object.assign(new EventTarget(), { state: "denied" });
+      const listen = vi.spyOn(status, "addEventListener");
       Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => status } });
       open();
       fireEvent.click(await screen.findByRole("button", { name: "Turn on location" }));
       expect(screen.getByText(/set Location to Allow/)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "I've turned it on" })).toBeInTheDocument();
       expect(getPosition).not.toHaveBeenCalled();
+      await waitFor(() => expect(listen).toHaveBeenCalled()); // it listens a moment after the drawer shows
       status.state = state;
       status.dispatchEvent(new Event("change"));
       expect(await screen.findByText(shown)).toBeInTheDocument();
