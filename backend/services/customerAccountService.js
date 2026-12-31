@@ -1,6 +1,7 @@
 // services/customerAccountService.js
 //
 // A customer deletes their own account (Settings, website and app).
+import AreaAlert from '../models/AreaAlert.js';
 import BroadcastReceipt from '../models/BroadcastReceipt.js';
 import Customer from '../models/Customer.js';
 import Device from '../models/Device.js';
@@ -20,7 +21,7 @@ export const deleteCustomerAccount = async ({ _id, firebaseUid }) => {
   const recipient = { recipientId: _id, recipientModel: OWNER_MODEL.CUSTOMER };
   const { deletedCount } = await Property.deleteMany({ userId: _id, ownerModel: OWNER_MODEL.CUSTOMER });
   if (deletedCount) invalidatePropertyCaches(); // now, in case a later step fails
-  await Promise.all([Device.deleteMany(recipient), BroadcastReceipt.deleteMany(recipient)]);
+  await Promise.all([Device.deleteMany(recipient), BroadcastReceipt.deleteMany(recipient), AreaAlert.deleteMany({ customerId: _id })]);
   await customerAdminFire.auth().deleteUser(firebaseUid).catch((err) => {
     if (err.code !== 'auth/user-not-found') throw err; // gone already: an earlier try got this far
   });

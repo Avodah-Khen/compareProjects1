@@ -16,6 +16,7 @@ import { customerProfileSchema, customerSignupSchema } from '../validators/custo
 import { AGENT_STATUS, LISTED_BY, OWNER_MODEL } from '../constants/roles.js';
 import { CONSENT_VERSION_BUYER } from '../services/leadIngestService.js';
 import notificationRoutes from './notificationRoutes.js';
+import areaAlertRoutes from './areaAlertRoutes.js';
 import { registerDevice } from '../controllers/deviceController.js';
 import { createAppCustomerLead } from '../controllers/leadController.js';
 import requireFirebaseUser from '../middleware/requireFirebaseUser.js';
@@ -424,5 +425,8 @@ router.post('/agent-application', customerActionLimiter, protectCustomer, async 
     res.status(500).json({ message: 'Server error' });
   }
 });
+
+// "Tell me about new homes in …"
+router.use('/area-alerts', customerActionLimiter, protectCustomer, areaAlertRoutes);
 
 export default router;
