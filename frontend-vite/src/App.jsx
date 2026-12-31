@@ -132,7 +132,6 @@ const showBreadcrumbs = !hideBreadcrumbRoutes.some((path) =>
         <Route path="/properties" element={
           <Properties
             addToCompare={addToCompare}
-            removeFromCompare={removeFromCompare}
             compareList={compareList}
           />
         } />
