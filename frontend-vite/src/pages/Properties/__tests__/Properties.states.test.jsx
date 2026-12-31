@@ -251,6 +251,45 @@ describe("Properties page states", () => {
   });
 });
 
+describe("Skeletons", () => {
+  const skeletons = () => screen.queryAllByTestId("property-skeleton");
+
+  it("shows them on the first load, then the cards", async () => {
+    serveFilters();
+    let answer;
+    server.use(http.get(LIST, async () => {
+      await new Promise((resolve) => { answer = resolve; });
+      return HttpResponse.json(page([card("a", "Sea View")]));
+    }));
+    renderPage();
+    expect(skeletons()).toHaveLength(6);
+    await waitFor(() => expect(answer).toBeDefined());
+    answer();
+    expect(await screen.findByText("Sea View")).toBeInTheDocument();
+    expect(skeletons()).toHaveLength(0);
+  });
+
+  it("another sort replaces the old cards with them until the new list arrives", async () => {
+    serveFilters();
+    let answer;
+    server.use(http.get(LIST, async ({ request }) => {
+      if (new URL(request.url).searchParams.get("sortBy") !== "price-low-high") return HttpResponse.json(page([card("a", "Old Towers")]));
+      await new Promise((resolve) => { answer = resolve; });
+      return HttpResponse.json(page([card("b", "New Towers")]));
+    }));
+    renderPage();
+    await screen.findByText("Old Towers");
+    await sortByPrice();
+    await waitFor(() => expect(skeletons()).toHaveLength(6));
+    expect(screen.queryByText("Old Towers")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Loading properties…");
+    await waitFor(() => expect(answer).toBeDefined());
+    answer();
+    expect(await screen.findByText("New Towers")).toBeInTheDocument();
+    expect(skeletons()).toHaveLength(0);
+  });
+});
+
 describe("Requests on rapid changes", () => {
   it("changing sort while a request is in flight aborts the old request", async () => {
     serveFilters();

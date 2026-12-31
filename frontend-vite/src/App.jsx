@@ -28,6 +28,7 @@ import { CustomerActivityProvider } from "./contexts/CustomerActivityContext";
 import Breadcrumbs from "./shared/Breadcrumbs/Breadcrumbs"
 
 import LoadingSpinner from './shared/LoadingSpinners/LoadingSpinner';
+import PropertiesPageSkeleton from './shared/SkeletonComponents/PropertyListSkeleton';
 
 import Header from './shared/Header/Header';
 import Footer from './shared/Footer/Footer';
@@ -117,7 +118,7 @@ const showBreadcrumbs = !hideBreadcrumbRoutes.some((path) =>
 
       {showBreadcrumbs && <Breadcrumbs />}
 
-        <Suspense fallback={
+        <Suspense fallback={location.pathname === "/properties" ? <PropertiesPageSkeleton /> :
           <div>
             <LoadingSpinner text="Loading page..." />
           </div>
