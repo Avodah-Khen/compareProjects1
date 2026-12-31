@@ -1,7 +1,7 @@
 //DO I MAKE THIS CITY CONTEXT CONCIOUS??
 // ResultsHeader 
 import { Loader2 } from "lucide-react";
-import Skeleton from "react-loading-skeleton";
+import { Shimmer } from "../../../../shared/SkeletonComponents/PropertyListSkeleton";
 import { SORT_OPTIONS } from "../../../../utils/sortOptions";
 import SelectMenu from "../../../../shared/SelectMenu/SelectMenu";
 import HeroSkyline from "../../../../pages/Home/HomePageComponents/HeroSkyline";
@@ -25,7 +25,7 @@ const ResultsHeader = ({
       <div className="results-info">
         <h1>
           {isLoading ? (
-            <Skeleton width={220} height={28} />
+            <Shimmer width={220} height={28} onDark />
           ) : (
             <>
               <span className="results-count">{totalMatched.toLocaleString()}</span>{" "}
@@ -48,7 +48,7 @@ const ResultsHeader = ({
 
         <p className="results-subtitle">
           {isLoading ? (
-            <Skeleton width={280} height={16} />
+            <Shimmer width={280} height={16} onDark />
           ) : totalMatched > 0 ? (
             <>
               Showing {from}–{to} of {totalMatched.toLocaleString()}

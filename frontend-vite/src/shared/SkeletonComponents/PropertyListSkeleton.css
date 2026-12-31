@@ -1,0 +1,168 @@
+/* Placeholders for the Properties page. The card's sizes follow PropertyCard.css and the
+   page's follow Properties.css, so nothing jumps when the real ones arrive. */
+
+/* ── Shimmer: a light band slides over each bar (transform only: no repaint) ── */
+.shimmer {
+  --band: color-mix(in srgb, var(--color-surface) 75%, transparent);
+
+  position: relative;
+  display: block;
+  overflow: hidden;
+  max-width: 100%;
+  border-radius: var(--radius-sm);
+  background: var(--color-line);
+}
+
+.shimmer--round { border-radius: var(--radius-full); }
+
+.shimmer--dark {
+  --band: var(--color-on-dark-line);
+
+  background: var(--color-on-dark-fill);
+}
+
+.shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 20%, var(--band) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: shimmer-slide 1.5s ease-in-out infinite;
+}
+
+@keyframes shimmer-slide {
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer::after { animation: none; }
+}
+
+/* Read out by screen readers only */
+.pl-status {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ── Card ── */
+.pl-skeleton {
+  container-type: inline-size;
+  overflow: hidden;
+  min-width: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.pl-skeleton__photo { height: 180px; }
+.pl-skeleton__photo .shimmer { border-radius: 0; }
+
+.pl-skeleton__details {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.pl-skeleton__row { display: flex; gap: var(--space-2); overflow: hidden; }
+
+.pl-skeleton__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-top: 1px solid var(--color-line);
+  background: var(--color-surface-subtle);
+}
+
+.pl-skeleton__buttons { display: flex; gap: var(--space-2); }
+.pl-skeleton__buttons .shimmer { flex: 1; }
+
+@container (min-width: 560px) {
+  .pl-skeleton__layout { display: grid; grid-template: "photo details" 1fr "photo side" auto / 200px minmax(0, 1fr); }
+  .pl-skeleton__photo { grid-area: photo; height: auto; min-height: 180px; }
+  .pl-skeleton__details { grid-area: details; }
+
+  .pl-skeleton__side {
+    grid-area: side;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .pl-skeleton__buttons .shimmer { flex: none; width: 130px; }
+}
+
+@container (min-width: 860px) {
+  .pl-skeleton__layout { grid-template: "photo details side" 1fr / 240px minmax(0, 1fr) 200px; }
+
+  .pl-skeleton__side {
+    flex-direction: column;
+    align-items: stretch;
+    padding: var(--space-4);
+    border-top: 0;
+    border-left: 1px solid var(--color-line);
+  }
+
+  .pl-skeleton__buttons { flex-direction: column; }
+  .pl-skeleton__buttons .shimmer { width: auto; height: 40px; }
+}
+
+/* ── Whole page ── */
+.pl-page {
+  box-sizing: border-box;
+  max-width: calc(1400px + 2 * var(--page-gutter));
+  margin: 0 auto;
+  padding: 0 var(--page-gutter) var(--space-6);
+}
+
+.pl-page__banner {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  padding: var(--space-5) var(--space-6);
+  border-radius: calc(var(--radius-lg) + var(--space-3));
+  background: var(--color-primary-deep);
+}
+
+.pl-page__layout { display: flex; align-items: flex-start; gap: var(--space-4); }
+
+.pl-page__filters {
+  display: grid;
+  flex-shrink: 0;
+  gap: var(--space-5);
+  box-sizing: border-box;
+  width: 300px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+.pl-page__filter { display: grid; gap: var(--space-3); }
+.pl-page__main { flex: 1; min-width: 0; }
+.pl-page__list { display: grid; gap: var(--space-4); }
+.pl-page__bar { display: none; }
+
+@media (max-width: 1023px) {
+  .pl-page__filters { display: none; }
+
+  /* The Filters / Sort bar */
+  .pl-page__bar {
+    display: block;
+    height: calc(var(--control-height) + 2 * var(--space-1) + 2px);
+    margin-bottom: var(--space-3);
+  }
+}
+
+@media (max-width: 600px) {
+  .pl-page__banner { padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); }
+}

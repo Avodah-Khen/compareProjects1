@@ -2,10 +2,10 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
-import Skeleton from 'react-loading-skeleton';
 
 import { X, SlidersHorizontal, ChevronLeft } from 'lucide-react';
 
+import { PropertyCardSkeletons } from '../../shared/SkeletonComponents/PropertyListSkeleton';
 import PropertyCard       from '../../features/properties/components/PropertyCard/PropertyCard';
 import FilterPanel        from '../../features/property-filters/components/FilterPanel/FilterPanel';
 import CompareTray        from './PropertiesComponents/CompareTray/CompareTray';
@@ -37,17 +37,6 @@ const SLOW_LOAD_MS = 8_000;
 // ─────────────────────────────────────────────
 // Sub-components
 // ─────────────────────────────────────────────
-
-const PropertySkeletons = ({ count = 6 }) => (
-  <>
-    {Array.from({ length: count }, (_, i) => (
-      <div key={i} className="property-card-skeleton">
-        <Skeleton height={180} />
-        <Skeleton count={3} style={{ marginTop: '0.5rem' }} />
-      </div>
-    ))}
-  </>
-);
 
 // A failed request is not "no results": say so and offer a retry, otherwise a
 // 429/5xx/cold-start timeout reads as "this site has no listings".
@@ -214,7 +203,7 @@ const Properties = ({ addToCompare, removeFromCompare, compareList }) => {
   const { data, isLoading, isFetching, isPlaceholderData, isError, refetch } = useQuery({
     queryKey:         ['properties', { filters: fetchFilters, page, sortBy, near }],
     queryFn:          fetchProperties,
-    // v5: keep the current page's cards visible while the next page loads
+    // v5: keep the count and pagination in place while the next list loads (its cards are skeletons)
     placeholderData:  keepPreviousData,
     staleTime:        30_000,
   });
@@ -568,7 +557,13 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
               <>
                 {/* Mounted for the whole load so screen readers announce the text when it appears. */}
                 <p role="status">{isSlowLoad ? 'Waking up the server, this can take up to a minute…' : ''}</p>
-                <PropertySkeletons />
+                <PropertyCardSkeletons />
+              </>
+            ) : isPlaceholderData ? (
+              // Another search, filter, sort or page: the old cards don't belong to it
+              <>
+                <p role="status" className="pl-status">Loading properties…</p>
+                <PropertyCardSkeletons />
               </>
             ) : projects.length === 0 ? (
               <EmptyState onReset={clearFilters} place={data?.spelling?.emptyPlace} />
@@ -596,8 +591,6 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
                     </React.Fragment>
                   );
                 })}
-
-                {isFetching && !isLoading && <PropertySkeletons count={3} />}
               </>
             )}
           </div>
