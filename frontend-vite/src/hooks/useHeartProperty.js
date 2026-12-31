@@ -1,14 +1,10 @@
 //frontend-vite/src/hooks/useHeartProperty.js
 import { useMemo, useCallback, useContext } from "react";
-import toast from "react-hot-toast";
 import { CustomerActivityContext } from "../contexts/CustomerActivityContext";
-import { AuthContext } from "../contexts/AuthContext";
-import { useNavigate } from "react-router-dom";
- 
+
+// Works with or without a login: a visitor's homes are kept in the browser.
 function useHeartProperty(propertyId) {
   const { heartedIds, toggleHeart } = useContext(CustomerActivityContext);
-  const { currentUser, loading } = useContext(AuthContext);
-  const navigate = useNavigate();
 
   // derive saved state globally  — heartedIds is always the full, unpopulated
   // list (not paginated like heartProperties), so this is accurate regardless
@@ -22,23 +18,13 @@ function useHeartProperty(propertyId) {
   // unified toggle; pass the click event so the heart flies from that button
   const handleToggleHeart = useCallback(async (event) => {
     const button = event?.currentTarget;
-    if (!currentUser && loading) {
-      toast("Still signing you in. Try again in a moment.", { id: "shortlist" });
-      return;
-    }
-    if (!currentUser) {
-      toast.error("Please log in to save properties.", { id: "shortlist" });
-      setTimeout(() => navigate("/customer-login"), 1500);
-      return;
-    }
-
     try {
       await toggleHeart(propertyId, button);
     } catch (err) {
       // toggleHeart has already shown the error toast
       console.error("Toggle heart error:", err);
     }
-  }, [currentUser, loading, toggleHeart, propertyId, navigate]);
+  }, [toggleHeart, propertyId]);
 
   return { isSaved, handleToggleHeart };
 }

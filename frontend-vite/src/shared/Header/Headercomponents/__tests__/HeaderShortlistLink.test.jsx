@@ -54,10 +54,10 @@ describe("HeaderShortlistLink", () => {
     expect(screen.getByRole("link", { name: "My shortlist (3 saved)" })).toHaveTextContent("3");
   });
 
-  it("sends a visitor to login and says why", () => {
+  it("opens the saved homes of a visitor who isn't logged in, without asking for a login", () => {
     const { target } = setup({ currentUser: null });
-    expect(target).toBe("/customer-login");
-    expect(toast).toHaveBeenCalledWith("Log in to see your shortlist.", { id: "shortlist" });
+    expect(target).toBe("/shortlist");
+    expect(toast).not.toHaveBeenCalled();
   });
 
   it("doesn't treat a customer whose profile is still loading as signed out", () => {

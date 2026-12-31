@@ -17,6 +17,7 @@ import { QueryClientContext, useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight, Check, Heart, MapPin, Scale, Sparkles } from "lucide-react";
 import API from "../../../api/api";
 import { CustomerActivityContext } from "../../../contexts/CustomerActivityContext";
+import useShortlistPath from "../../../hooks/useShortlistPath";
 import useCompareToggle from "../../../hooks/useCompareToggle";
 import { getOptimizedPropertyImage, getPropertyLocation } from "../../../utils/propertyHelpers";
 import { bhkLabel, formatCurrencyShort } from "../../../utils/formatters";
@@ -139,7 +140,8 @@ const ShortlistCard = ({ property: p, saved, onHeart, compared, onCompare }) => 
 };
 
 const HomeShortlist = () => {
-  const { heartProperties = [], heartPagination, loading, activityReady, toggleHeart } =
+  const shortlistPath = useShortlistPath();
+  const { heartProperties = [], heartPagination, loading, heartsReady, toggleHeart } =
     useContext(CustomerActivityContext) ?? {};
   const handleHeart = async (id, button) => {
     try {
@@ -164,7 +166,7 @@ const HomeShortlist = () => {
 
   // The list this page started with. Any other comes from a heart clicked since.
   const [startList, setStartList] = useState(null);
-  if (activityReady && !startList) setStartList(heartProperties);
+  if (heartsReady && !startList) setStartList(heartProperties);
   const clicked = startList && heartProperties !== startList;
 
   // The cards on screen. The row opens once they are all known, so it doesn't
@@ -257,7 +259,7 @@ const HomeShortlist = () => {
               <ArrowRight size={18} aria-hidden="true" />
             </button>
           </div>
-          <Link to="/customer-profile?tab=shortlist" className="home-shortlist__view-all">
+          <Link to={shortlistPath} className="home-shortlist__view-all">
             View all ({total})
             <ArrowRight size={16} aria-hidden="true" />
           </Link>

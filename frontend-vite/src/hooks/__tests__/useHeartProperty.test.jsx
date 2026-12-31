@@ -49,18 +49,6 @@ describe("useHeartProperty", () => {
     vi.restoreAllMocks();
   });
 
-  it("doesn't send a customer to the login page while they are still being signed in", async () => {
-    const toggleHeart = vi.fn();
-    const wrapper = createWrapper({ currentUser: null, loading: true, toggleHeart });
-    const { result } = renderHook(() => useHeartProperty("property-123"), { wrapper });
-
-    await act(async () => { await result.current.handleToggleHeart(); });
-    act(() => { vi.runAllTimers(); });
-
-    expect(navigateMock).not.toHaveBeenCalled();
-    expect(toggleHeart).not.toHaveBeenCalled();
-  });
-
   it("returns true when the property ID exists in heartedIds", () => {
     const toggleHeart = vi.fn();
 
@@ -157,36 +145,16 @@ describe("useHeartProperty", () => {
     expect(navigateMock).not.toHaveBeenCalled();
   });
 
-  it("redirects an unauthenticated user to customer login", async () => {
-    const toggleHeart = vi.fn();
+  it("saves for a visitor who isn't logged in, without sending them to login", async () => {
+    const toggleHeart = vi.fn().mockResolvedValue(undefined);
+    const wrapper = createWrapper({ currentUser: null, toggleHeart });
+    const { result } = renderHook(() => useHeartProperty("property-123"), { wrapper });
 
-    const wrapper = createWrapper({
-      currentUser: null,
-      toggleHeart,
-      heartedIds: [],
-    });
+    await act(async () => { await result.current.handleToggleHeart({ currentTarget: "button" }); });
+    act(() => { vi.runAllTimers(); });
 
-    const { result } = renderHook(
-      () => useHeartProperty("property-123"),
-      { wrapper }
-    );
-
-    await act(async () => {
-      await result.current.handleToggleHeart();
-    });
-
-    // The hook waits 1500ms before navigation.
+    expect(toggleHeart).toHaveBeenCalledWith("property-123", "button");
     expect(navigateMock).not.toHaveBeenCalled();
-
-    act(() => {
-      vi.advanceTimersByTime(1500);
-    });
-
-    expect(navigateMock).toHaveBeenCalledTimes(1);
-    expect(navigateMock).toHaveBeenCalledWith("/customer-login");
-
-    // An unauthenticated user should never trigger toggleHeart.
-    expect(toggleHeart).not.toHaveBeenCalled();
   });
 
   it("does not throw when toggleHeart fails", async () => {

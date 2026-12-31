@@ -22,6 +22,11 @@ export const compareListSchema = z.object({
   propertyIds: z.array(z.unknown()).transform((ids) => ids.filter((id) => typeof id === 'string' && isId(id)).slice(0, 4)),
 });
 
+// Homes saved in the browser before login. The same: junk is dropped, and at most 200 are read
+export const heartListSchema = z.object({
+  propertyIds: z.array(z.unknown()).transform((ids) => [...new Set(ids.filter((id) => typeof id === 'string' && isId(id)))].slice(0, 200)),
+});
+
 export const hideBeforeSchema = z.object({
   before: z.string().transform((value) => new Date(value)).refine((date) => !Number.isNaN(date.getTime())),
 });

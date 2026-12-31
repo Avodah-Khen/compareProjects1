@@ -66,6 +66,7 @@ const LoginPage = lazy(() => import('./pages/Auth/DeveloperAdminAuth/LoginPage')
 const CustomerSignupPage = lazy(() => import('./pages/Auth/CustomerAuth/CustomerSignupPage'));
 const CustomerLoginPage = lazy(() => import('./pages/Auth/CustomerAuth/CustomerLoginPage'));
 const CustomerProfilePage = lazy(() => import('./pages/CustomerProfileDashboard/CustomerProfilePage'));
+const ShortlistPage = lazy(() => import('./pages/Shortlist/ShortlistPage'));
 const PostProperty = lazy(() => import('./pages/PostProperty/PostProperty'));
 const Dashboard = lazy(() => import('./pages/DeveloperDashboard/Dashboard'));
 const AdminDashboard = lazy(() => import('./pages/Admin/AdminDashboard'));
@@ -146,6 +147,7 @@ const showBreadcrumbs = !hideBreadcrumbRoutes.some((path) =>
         <Route path="/property/:id" element={<PropertyPage 
         addToCompare={addToCompare} compareList={compareList} 
         />} />
+        <Route path="/shortlist" element={<ShortlistPage />} />
         <Route path="/supportHelp" element={<SupportHelp />} />
         <Route path="/interior" element={<Interiors />} />
         <Route path="/apnaloan" element={<UpnaLoan />} />
