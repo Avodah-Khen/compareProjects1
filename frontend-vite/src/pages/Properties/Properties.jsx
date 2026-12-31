@@ -11,6 +11,7 @@ import FilterPanel        from '../../features/property-filters/components/Filte
 import CompareTray        from './PropertiesComponents/CompareTray/CompareTray';
 import ResultsHeader      from '../../features/property-filters/components/ResultsHeader/ResultsHeader';
 import Pagination         from '../../features/properties/components/PropertyPagination/Pagination';
+import DidYouMean         from '../../features/search/DidYouMean/DidYouMean';
 import SelectMenu         from '../../shared/SelectMenu/SelectMenu';
 import Seo                from '../../database/Seo';
 
@@ -60,9 +61,22 @@ const LoadError = ({ onRetry }) => (
   </div>
 );
 
-const EmptyState = ({ onReset }) => (
+// `spelling` comes from the API when a typed word is in none of our listings.
+const SearchNote = ({ spelling, typed, isEmpty, onSearch }) => {
+  if (spelling?.correctedTo) {
+    return (
+      <p className="search-note" role="status">
+        {isEmpty ? 'Searched for' : 'Showing results for'} <strong>“{spelling.correctedTo}”</strong>. No results for “{typed}”.
+      </p>
+    );
+  }
+  if (spelling?.suggestions) return <DidYouMean suggestions={spelling.suggestions} onSearch={onSearch} />;
+  return null;
+};
+
+const EmptyState = ({ onReset, place }) => (
   <div className="empty-state">
-    <h3>No properties found</h3>
+    <h3>{place ? `No properties in ${place} yet` : 'No properties found'}</h3>
     <p>Try adjusting your filters to see more results.</p>
     <button className="reset-filters-btn" onClick={onReset}>
       Reset filters
@@ -168,7 +182,6 @@ const Properties = ({ addToCompare, removeFromCompare, compareList }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [searchInput,   setSearchInput  ] = useState('');
   const [page,          setPage         ] = useState(1);
   const [sortBy,        setSortBy       ] = useState('relevance');
   const [isFilterOpen,  setIsFilterOpen ] = useState(false); 
@@ -179,6 +192,9 @@ const Properties = ({ addToCompare, removeFromCompare, compareList }) => {
     () => ({ ...DEFAULT_FILTERS, ...parseFiltersFromURL(location.search) }),
     [location.search]
   );
+
+  // Starts with the search in the URL, so the box shows what the results are for
+  const [searchInput, setSearchInput] = useState(filters.search);
 
   // Keep CityContext (read by the header CitySelector + several Home-page sections)
   // in sync with this page's URL. Without this, the header can keep showing a
@@ -195,7 +211,7 @@ const Properties = ({ addToCompare, removeFromCompare, compareList }) => {
   const near = place && fetchFilters.city === place.city ? place.near : undefined;
 
   // ── Data fetching ──────────────────────────
-  const { data, isLoading, isFetching, isError, refetch } = useQuery({
+  const { data, isLoading, isFetching, isPlaceholderData, isError, refetch } = useQuery({
     queryKey:         ['properties', { filters: fetchFilters, page, sortBy, near }],
     queryFn:          fetchProperties,
     // v5: keep the current page's cards visible while the next page loads
@@ -416,7 +432,7 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
       ════════════════════════════════════════════════════════ */}
       <ResultsHeader
         totalMatched={totalProperties}
-        filters={filters}
+        filters={data?.spelling?.correctedTo ? { ...filters, search: data.spelling.correctedTo } : filters}
         sortBy={sortBy}
         setSortBy={setSortBy}
         page={page}
@@ -535,6 +551,15 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
             </div>
           )}
 
+          {!showLoadError && !isPlaceholderData && (
+            <SearchNote
+              spelling={data?.spelling}
+              typed={filters.search.trim()}
+              isEmpty={projects.length === 0}
+              onSearch={(text) => handleFilterChange('search', text)}
+            />
+          )}
+
           {/* Cards */}
           <div className="property-list">
             {showLoadError ? (
@@ -546,7 +571,7 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
                 <PropertySkeletons />
               </>
             ) : projects.length === 0 ? (
-              <EmptyState onReset={clearFilters} />
+              <EmptyState onReset={clearFilters} place={data?.spelling?.emptyPlace} />
             ) : (
               <>
                 {projects.map((project, index) => {

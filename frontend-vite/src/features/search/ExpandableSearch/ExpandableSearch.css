@@ -289,3 +289,5 @@
 @media print {
   .search-wrapper { display: none !important; }
 }
+
+.search-results-dropdown .did-you-mean { padding: var(--space-4) var(--space-4) var(--space-3); }

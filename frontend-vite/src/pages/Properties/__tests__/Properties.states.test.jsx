@@ -23,12 +23,12 @@ vi.mock("../../../contexts/CityContext", () => ({
 }));
 vi.mock("../../../database/Seo", () => ({ default: () => null }));
 vi.mock("../../../features/property-filters/components/FilterPanel/FilterPanel", () => ({
-  default: () => null,
+  default: ({ searchQuery }) => <div data-testid="search-box">{searchQuery}</div>,
 }));
 // Stub that exposes what the page passes in, so we can check the header state.
 vi.mock("../../../features/property-filters/components/ResultsHeader/ResultsHeader", () => ({
-  default: ({ isLoading, totalMatched }) => (
-    <div data-testid="results-header" data-loading={String(isLoading)} data-total={totalMatched} />
+  default: ({ isLoading, totalMatched, filters }) => (
+    <div data-testid="results-header" data-loading={String(isLoading)} data-total={totalMatched} data-search={filters.search} />
   ),
 }));
 vi.mock("../../../features/properties/components/PropertyCard/PropertyCard", () => ({
@@ -50,11 +50,11 @@ const card = (id, title) => ({ _id: id, title, units: [], bhkList: [] });
 
 let client;
 
-function renderPage() {
+function renderPage(url = "/properties") {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={["/properties"]}>
+      <MemoryRouter initialEntries={[url]}>
         <Properties addToCompare={vi.fn()} removeFromCompare={vi.fn()} compareList={[]} />
       </MemoryRouter>
     </QueryClientProvider>
@@ -99,6 +99,41 @@ describe("Properties page states", () => {
       .filter((url) => url.startsWith("/api/properties?"));
     expect(listCalls).toHaveLength(1);
     expect(new URLSearchParams(listCalls[0].split("?")[1]).get("city")).toBe("Mumbai");
+  });
+
+  it("says which spelling it searched for", async () => {
+    serveFilters();
+    server.use(http.get(LIST, () => HttpResponse.json({ ...page([card("a", "Sea View")]), spelling: { correctedTo: "bandra" } })));
+
+    renderPage("/properties?search=bandraa");
+
+    expect(await screen.findByText(/Showing results for/)).toHaveTextContent("Showing results for “bandra”. No results for “bandraa”.");
+    expect(screen.getByTestId("results-header")).toHaveAttribute("data-search", "bandra");
+    expect(screen.getByTestId("search-box")).toHaveTextContent("bandraa"); // still what was typed
+  });
+
+  it("offers close names, and searches the one that is clicked", async () => {
+    serveFilters();
+    server.use(http.get(LIST, ({ request }) => HttpResponse.json(
+      new URL(request.url).searchParams.get("search") === "baner"
+        ? page([card("a", "Hill View")])
+        : { ...page([]), spelling: { suggestions: ["baner", "banur"] } }
+    )));
+
+    renderPage("/properties?search=banar");
+    await userEvent.click(await screen.findByRole("button", { name: "baner" }));
+
+    expect(await screen.findByText("Hill View")).toBeInTheDocument();
+    expect(screen.queryByText(/Did you mean/)).not.toBeInTheDocument();
+  });
+
+  it("names a real area that has no listings", async () => {
+    serveFilters();
+    server.use(http.get(LIST, () => HttpResponse.json({ ...page([]), spelling: { emptyPlace: "Bhandup West" } })));
+
+    renderPage("/properties?search=bhandup+west");
+
+    expect(await screen.findByText("No properties in Bhandup West yet")).toBeInTheDocument();
   });
 
   it("renders the cards it receives", async () => {

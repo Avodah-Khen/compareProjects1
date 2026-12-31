@@ -5,6 +5,7 @@ import React, { useState,
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Home, MessageSquareText } from "lucide-react";
+import DidYouMean from "../DidYouMean/DidYouMean";
 import PropertyCardSmall from "../Propertycardsmall/PropertyCardSmall";
 import PopularSearchChips from "../../../shared/PopularSearches/PopularSearchChips";
 import { useOutsideClick } from "../../../hooks/useOutsideClick";
@@ -61,7 +62,7 @@ const fetchSearchResults = async ({ queryKey: [, query, scopeParams], signal }) 
   );
   return Array.isArray(data)
     ? { results: data, fuzzy: false }
-    : { results: data.properties || [], fuzzy: Boolean(data.fuzzy) };
+    : { results: data.properties || [], fuzzy: Boolean(data.fuzzy), spelling: data.spelling };
 };
 
 // Shown instead of a dead-end "No properties found": admin-picked Featured
@@ -152,6 +153,7 @@ const ExpandableSearch = ({ scopeParams = NO_SCOPE }) => {
 
   const results = data?.results ?? NO_RESULTS;
   const isFuzzy = Boolean(data?.fuzzy);
+  const { correctedTo, suggestions, emptyPlace } = data?.spelling ?? {};
   const error = queryError
     ? queryError.response?.status === 429 ? RATE_LIMIT_MESSAGE : "Unable to fetch results"
     : "";
@@ -232,17 +234,25 @@ const ExpandableSearch = ({ scopeParams = NO_SCOPE }) => {
     [navigate]
   );
 
+  const resultsUrl = (text) => withScope(`/properties?search=${encodeURIComponent(text)}`, scopeParams);
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Don't navigate to a result that belongs to a different query.
-    if (trimmedRawQuery.length < 2 || isBusy) return;
-    setIsOpen(true);
-    if (error) {
+    if (trimmedRawQuery.length < 2) return;
+    if (error && !isBusy) {
+      setIsOpen(true);
       refetch(); // Enter retries a failed search
       return;
     }
-    const target = items[highlightIndex] ?? items[0];
-    if (target) navigateToProperty(target._id);
+    // Only a suggestion picked with the arrow keys opens a property. While busy
+    // the highlight belongs to an older query, so it is ignored.
+    const picked = isBusy ? undefined : items[highlightIndex];
+    if (picked) {
+      navigateToProperty(picked._id);
+      return;
+    }
+    closeDropdown();
+    navigate(resultsUrl(trimmedRawQuery));
   };
 
   const handleKeyDown = (e) => {
@@ -341,6 +351,9 @@ const ExpandableSearch = ({ scopeParams = NO_SCOPE }) => {
             </div>
           )}
           {error && !isBusy && <div className="search-error" role="alert">{error}</div>}
+          {showResults && suggestions && (
+            <DidYouMean suggestions={suggestions} onSearch={(text) => { setQuery(text); inputRef.current?.focus(); }} />
+          )}
           {showResults && items.length === 0 && (
             <div className="no-results" role="status">
               <Home size={28} aria-hidden="true" />
@@ -350,7 +363,8 @@ const ExpandableSearch = ({ scopeParams = NO_SCOPE }) => {
           {hasItems && (
             <div className="search-results-header" aria-live="polite">
               {isRecommending
-                ? `No exact matches for "${trimmedQuery}" — you might like`
+                ? `${emptyPlace ? `No properties in ${emptyPlace} yet` : `No exact matches for "${trimmedQuery}"`} — you might like`
+                : correctedTo ? `Showing results for "${correctedTo}"`
                 : isFuzzy ? "Showing best matches" : "Properties matching your search"}
             </div>
           )}
@@ -388,13 +402,13 @@ const ExpandableSearch = ({ scopeParams = NO_SCOPE }) => {
                   ? items.length === 1 ? "suggestion" : "suggestions"
                   : items.length === 1 ? "match" : "matches"}
                 <span className="search-results-keys" aria-hidden="true">
-                  {" · "}<kbd>↑</kbd><kbd>↓</kbd> to move, Enter to open
+                  {" · "}<kbd>↑</kbd><kbd>↓</kbd> to pick, Enter {highlightIndex >= 0 ? "to open" : "for all results"}
                 </span>
               </span>
               {/* Nothing matched, so there's no wider result list to link to. */}
               {!isRecommending && (
                 <Link
-                  to={withScope(`/properties?search=${encodeURIComponent(trimmedQuery)}`, scopeParams)}
+                  to={resultsUrl(trimmedQuery)}
                   className="search-results-all"
                   onClick={closeDropdown}
                 >

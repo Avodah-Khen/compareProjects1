@@ -196,6 +196,11 @@ html:has(.properties-page) body { background: none; }
   outline-offset: 2px;
 }
 
+/* ── Typo note above the results ── */
+.property-list-container > .did-you-mean { margin-bottom: var(--space-4); }
+.search-note { margin: 0 0 var(--space-4); color: var(--color-ink-muted); font-size: var(--text-body); }
+.search-note strong { color: var(--color-ink); font-weight: var(--weight-semibold); }
+
 /* ── List ── */
 .property-list { display: grid; gap: var(--space-4); }
 
