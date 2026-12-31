@@ -32,7 +32,7 @@ const open = (path = "/") => {
     </QueryClientProvider>
   );
 };
-const allow = async () => fireEvent.click(await screen.findByRole("button", { name: "Allow location" }));
+const drawer = () => screen.queryByRole("region", { name: "See homes near you" });
 const trigger = () => screen.getByRole("button", { expanded: false });
 
 beforeEach(() => {
@@ -40,8 +40,6 @@ beforeEach(() => {
   sessionStorage.clear();
   vi.clearAllMocks();
   window.isSecureContext = true;
-  // jsdom has no showModal
-  HTMLDialogElement.prototype.showModal = function showModal() { this.open = true; };
   getPosition.mockImplementation((ok) => later(() => ok(at(20))));
   Object.defineProperty(navigator, "geolocation", { configurable: true, value: { watchPosition: getPosition, clearWatch } });
   API.get.mockResolvedValue({ data: place });
@@ -85,11 +83,14 @@ describe("matchAreas", () => {
 });
 
 describe("CitySelector location", () => {
-  it("offers it once per visit on Home; Allow shows the locality", async () => {
+  it("brings up the browser's own question on Home, without a popup of ours", async () => {
+    let answer;
+    getPosition.mockImplementation((ok) => { answer = () => ok(at(20)); return 1; });
     open();
-    await screen.findByRole("dialog");
-    expect(getPosition).not.toHaveBeenCalled();
-    await allow();
+    await waitFor(() => expect(getPosition).toHaveBeenCalledOnce());
+    expect(drawer()).toBeNull();
+    expect(trigger()).toHaveTextContent("Mumbai"); // not "Locating…" while it is unanswered
+    answer();
     expect(await screen.findByText("Baner")).toBeInTheDocument();
     expect(API.get).toHaveBeenCalledWith("/api/geocode/reverse", { params: { lat: "18.5591", lon: "73.7868" } });
     expect(localStorage.getItem("selectedCity")).toBe("Pune");
@@ -103,26 +104,106 @@ describe("CitySelector location", () => {
     sessionStorage.setItem("locationAsked", "1");
     open("/");
     await Promise.resolve();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(drawer()).toBeNull();
     expect(getPosition).not.toHaveBeenCalled();
   });
 
-  it("offers it again on the next visit, also with a saved city", async () => {
+  it("asks once per visit, also with a saved city", async () => {
     localStorage.setItem("selectedCity", "Mumbai");
+    getPosition.mockImplementation((_ok, fail) => later(() => fail({ code: 1 })));
     open();
-    await screen.findByRole("dialog");
+    await waitFor(() => expect(drawer()).toBeInTheDocument());
+    expect(toast.error).not.toHaveBeenCalled();
+    cleanup();
+    open();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(getPosition).toHaveBeenCalledOnce();
+    expect(drawer()).toBeNull();
     cleanup();
     sessionStorage.clear(); // a new visit
     open();
-    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+    await waitFor(() => expect(getPosition).toHaveBeenCalledTimes(2));
   });
 
-  it("allowed only for the last visit: looks again without our popup", async () => {
+  describe("the drawer under the location", () => {
+    const permission = (...states) =>
+      Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => ({ state: states.length > 1 ? states.shift() : states[0] }) } });
+    afterEach(() => {
+      vi.useRealTimers();
+      delete navigator.permissions;
+    });
+
+    it("question closed: its button asks the browser again", async () => {
+      permission("prompt");
+      getPosition.mockImplementationOnce((_ok, fail) => later(() => fail({ code: 1 })));
+      open();
+      fireEvent.click(await screen.findByRole("button", { name: "Allow location" }));
+      expect(await screen.findByText("Baner")).toBeInTheDocument();
+      expect(drawer()).toBeNull();
+    });
+
+    it("just blocked: offers the areas, which opens the city menu", async () => {
+      permission("prompt", "denied");
+      getPosition.mockImplementation((_ok, fail) => later(() => fail({ code: 1 })));
+      open();
+      expect(await screen.findByText(/Location is blocked/)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Choose my area" }));
+      expect(screen.getByRole("textbox", { name: "Search city, area or road" })).toBeInTheDocument();
+      expect(drawer()).toBeNull();
+    });
+
+    it("blocked on an earlier visit: shows once, without asking the browser; Escape closes it", async () => {
+      permission("denied");
+      open();
+      expect(await screen.findByText(/Location is blocked/)).toBeInTheDocument();
+      expect(getPosition).not.toHaveBeenCalled();
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(drawer()).toBeNull();
+      cleanup();
+      open();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(drawer()).toBeNull();
+    });
+
+    it.each([["granted", "Baner"], ["prompt", "Allow location"]])("blocked: shows the steps, and notices a change to %s in the settings", async (state, shown) => {
+      const status = Object.assign(new EventTarget(), { state: "denied" });
+      const listen = vi.spyOn(status, "addEventListener");
+      Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => status } });
+      open();
+      fireEvent.click(await screen.findByRole("button", { name: "Turn on location" }));
+      expect(screen.getByText(/set Location to Allow/)).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "I've turned it on" })).toBeInTheDocument();
+      expect(getPosition).not.toHaveBeenCalled();
+      await waitFor(() => expect(listen).toHaveBeenCalled()); // it listens a moment after the drawer shows
+      status.state = state;
+      status.dispatchEvent(new Event("change"));
+      expect(await screen.findByText(shown)).toBeInTheDocument();
+      expect(screen.queryByText(/Location is blocked/)).toBeNull();
+    });
+
+    it("no answer: shows after a while, and goes when they allow it after all", async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      permission("prompt");
+      let answer;
+      getPosition.mockImplementation((ok) => { answer = () => ok(at(20)); return 1; });
+      open();
+      await waitFor(() => expect(getPosition).toHaveBeenCalledOnce());
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(drawer()).toBeNull();
+      await vi.advanceTimersByTimeAsync(1500);
+      expect(await screen.findByRole("button", { name: "Allow location" })).toBeInTheDocument();
+      answer();
+      expect(await screen.findByText("Baner")).toBeInTheDocument();
+      expect(drawer()).toBeNull();
+    });
+  });
+
+  it("allowed only for the last visit: looks again", async () => {
     localStorage.setItem("selectedCity", "Mumbai");
     localStorage.setItem("detectedPlace", JSON.stringify({ title: "Khar", address: "", city: "Mumbai", near: "19.055,72.834", at: 1 }));
     open();
     expect(await screen.findByText("Baner")).toBeInTheDocument();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(drawer()).toBeNull();
   });
 
   describe("already allowed", () => {
@@ -139,7 +220,7 @@ describe("CitySelector location", () => {
       expect(await screen.findByText("Locating…")).toBeInTheDocument();
       expect(await screen.findByText("Baner")).toBeInTheDocument();
       expect(screen.queryByText("Locating…")).toBeNull();
-      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(drawer()).toBeNull();
     });
 
     it("keeps a city chosen by hand on the next visit", async () => {
@@ -168,7 +249,6 @@ describe("CitySelector location", () => {
 
   it("picking a city by hand replaces the address", async () => {
     open();
-    await allow();
     await screen.findByText("Baner");
     fireEvent.click(trigger());
     expect(screen.getByRole("button", { name: /Your current location\s*Baner\s*Baner Road, Pune/ })).toBeInTheDocument();
@@ -177,17 +257,17 @@ describe("CitySelector location", () => {
     expect(localStorage.getItem("detectedPlace")).toBeNull();
   });
 
-  it("a blocked permission shows how to turn it on, and Try again works", async () => {
+  it("a blocked permission shows how to turn it on, and trying again works", async () => {
     getPosition.mockImplementation((_ok, fail) => later(() => fail({ code: 1 })));
     open("/compare");
     fireEvent.click(trigger());
     fireEvent.click(screen.getByRole("button", { name: /current location/i }));
-    expect(await screen.findByText("Turn on location")).toBeInTheDocument();
+    expect(await screen.findByText(/Location is blocked/)).toBeInTheDocument();
     expect(localStorage.getItem("selectedCity")).toBeNull();
     getPosition.mockImplementation((ok) => later(() => ok(at(20))));
-    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    fireEvent.click(screen.getByRole("button", { name: "I've turned it on" }));
     await waitFor(() => expect(localStorage.getItem("selectedCity")).toBe("Pune"));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(drawer()).toBeNull();
   });
 
   it.each([2, 3])("allowed but no position (code %i): uses the connection's city, without an address", async (code) => {
@@ -228,7 +308,7 @@ describe("CitySelector location", () => {
     open("/compare");
     fireEvent.click(trigger());
     fireEvent.click(screen.getByRole("button", { name: /current location/i }));
-    await screen.findByText("Turn on location");
+    await screen.findByText(/Location is blocked/);
     expect(fetch).not.toHaveBeenCalled();
   });
 
@@ -238,7 +318,7 @@ describe("CitySelector location", () => {
     fireEvent.click(trigger());
     fireEvent.click(screen.getByRole("button", { name: /current location/i }));
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/Couldn't find/), expect.anything()));
-    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(drawer()).toBeNull();
   });
 });
 
