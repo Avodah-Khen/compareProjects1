@@ -10,6 +10,7 @@ export const handlers = [
   http.get("*/api/properties", () =>
     HttpResponse.json({ properties: [], total: 0, page: 1, totalPages: 0 })
   ),
+  http.get("*/api/properties/nearby", () => HttpResponse.json({ place: null, areas: [], changes: [] })),
   http.get("*/api/auth/me", () =>
     HttpResponse.json({ message: "Not authorised — no token provided." }, { status: 401 })
   ),

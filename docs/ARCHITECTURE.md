@@ -37,6 +37,8 @@ Pick `protect` vs `protectCustomer` by user type. They populate different `req` 
 
 In `resolveListingSearch()`, a word that names a listing, place or developer is not looked up in descriptions, and a word no approved listing contains goes to `spellingService.js`, which corrects it, offers suggestions or names a real area without listings (`spelling` in the response). Real places are never corrected; they come from `constants/cityAreas.json`, a copy of the frontend's `cityAreas.json` (after changing that, run `node scripts/syncAreaNames.js`; a test checks they match).
 
+**After the last result.** `GET /api/properties/nearby` takes the same query as the listing and returns the areas around the searched place, which filter to change when few homes match, and with `list=1` the homes in those areas, nearest first (`services/nearbyAreaService.js`, `relaxFilters.js`; frontend `features/nearby/`). Area alerts (`/api/customers/area-alerts`, `services/areaAlertService.js`) are sent when an admin approves a listing for the first time, so listings imported straight into Mongo don't trigger them.
+
 ## Frontend structure
 
 `frontend-vite/src/` is feature-first:

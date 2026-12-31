@@ -1,0 +1,194 @@
+/* What helps when an area runs out of homes: area buttons, filter tips, alert, nearby homes */
+
+/* ── Buttons shaped like pills ── */
+.near-areas button,
+.near-few button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-help);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+
+.near-areas button:hover,
+.near-few button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+
+.near-areas button span { color: var(--color-ink-muted); }
+
+.near-areas button:focus-visible,
+.near-few button:focus-visible,
+.near-alert button:focus-visible,
+.near-homes__more:focus-visible,
+.near-mine button:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; }
+
+/* ── Areas above the list: one row that scrolls sideways ── */
+.near-areas { display: flex; align-items: center; gap: var(--space-3); min-width: 0; margin-bottom: var(--space-4); }
+
+.near-areas__label {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--color-ink-muted);
+  font-size: var(--text-help);
+}
+
+.near-areas ul {
+  display: flex;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 3px; /* room for the focus ring */
+  overflow-x: auto;
+  list-style: none;
+  scrollbar-width: none;
+}
+
+.near-areas ul::-webkit-scrollbar { display: none; }
+
+/* ── Few results ── */
+.near-few {
+  margin-bottom: var(--space-4);
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-tint);
+}
+
+.near-few h2 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.near-few h2 svg { flex-shrink: 0; color: var(--color-primary); }
+.near-few ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.near-few button { height: auto; padding: var(--space-1) var(--space-3); white-space: normal; text-align: left; }
+.near-few button span { color: var(--color-primary); font-weight: var(--weight-semibold); white-space: nowrap; }
+
+/* ── Tell me about new homes ── */
+.near-alert {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-5) 0 0;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: var(--text-body);
+}
+
+.near-alert > svg { flex-shrink: 0; color: var(--color-primary); }
+.near-alert p { flex: 1 1 240px; margin: 0; }
+
+.near-alert button,
+.near-homes__more {
+  height: var(--control-height);
+  padding: 0 var(--space-5);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-full);
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.near-alert button:disabled,
+.near-homes__more:disabled { opacity: 0.6; cursor: default; }
+
+/* ── Other nearby areas ── */
+.near-homes { margin-top: var(--space-6); }
+
+.near-homes__divider {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-lg);
+  background: var(--color-primary-deep);
+  color: var(--color-on-dark);
+}
+
+.near-homes__icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-full);
+  background: var(--color-on-dark-fill);
+}
+
+.near-homes__divider h2 { margin: 0; font-family: var(--font-heading); font-size: var(--text-xl); font-weight: var(--weight-bold); color: inherit; }
+.near-homes__divider p { margin: var(--space-1) 0 0; font-size: var(--text-sm); color: var(--color-on-dark-muted); }
+
+.near-homes__group h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin: var(--space-5) 0 var(--space-3);
+  font-family: var(--font-heading);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  color: var(--color-ink);
+}
+
+.near-homes__group h3 span { font-family: var(--font-body); font-size: var(--text-help); font-weight: var(--weight-medium); color: var(--color-ink-muted); }
+.near-homes__list { display: grid; gap: var(--space-4); }
+.near-homes__divider + .near-homes__list { margin-top: var(--space-4); }
+
+.near-homes__more { display: block; margin: var(--space-5) auto 0; background: var(--color-surface); color: var(--color-primary); }
+
+/* ── Settings: my areas ── */
+.near-mine { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+
+.near-mine li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-3);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-full);
+  font-size: var(--text-help);
+  color: var(--color-ink);
+}
+
+.near-mine button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: none;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.near-mine button:hover { background: var(--color-ink-fill); color: var(--color-ink); }
+
+@media (max-width: 600px) {
+  .near-homes__divider { padding: var(--space-4); }
+  .near-alert button { width: 100%; }
+}
