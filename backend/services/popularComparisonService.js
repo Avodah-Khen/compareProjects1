@@ -26,7 +26,7 @@ const TTL_SECONDS = 600;
 // Its own small cache: the key holds the city the visitor sent
 const cached = createCache({ name: 'popular-comparisons', maxKeys: 200 });
 
-const FIELDS =
+export const COMPARISON_FIELDS =
   'title city locality price bhk area coverImage developerName propertyType slug ' +
   'listedBy projectName projectKey possessionStatus reraNumber metadata.moderation.verifiedAt';
 
@@ -50,7 +50,7 @@ const countGroups = () => {
 
 // The flat sizes of one project are separate listings. Matched by name and city, because
 // the same project can be saved under two projectKeys (developer or locality spelled differently).
-const projectOf = (p) =>
+export const projectOf = (p) =>
   p.projectName?.trim() ? `${p.projectName.trim()}|${p.city}`.toLowerCase() : p.projectKey ?? String(p._id);
 
 // Most compared first. A project is in one group at most, so the row never repeats itself.
@@ -62,7 +62,7 @@ const popularGroups = async (query) => {
   if (counted.length < MIN_POPULAR_GROUPS) return [];
 
   const ids = [...new Set(counted.flatMap((group) => group.ids))];
-  const live = await Property.find({ ...query, _id: { $in: ids } }).select(FIELDS).lean();
+  const live = await Property.find({ ...query, _id: { $in: ids } }).select(COMPARISON_FIELDS).lean();
   const byId = new Map(live.map((p) => [String(p._id), p]));
 
   const used = new Set();
@@ -89,7 +89,7 @@ const isSimilar = (a, b) =>
 // each other (same locality if there is one). A project is used once, so the row isn't the same building over and over.
 const similarGroups = async (query) => {
   let pool = await Property.find({ ...query, price: { $gt: 0 } })
-    .select(FIELDS)
+    .select(COMPARISON_FIELDS)
     .sort({ 'metadata.analytics.viewCount': -1, createdAt: -1, _id: -1 })
     .limit(MAX_SIMILAR_POOL)
     .lean();
