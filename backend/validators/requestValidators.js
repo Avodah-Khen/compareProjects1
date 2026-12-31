@@ -39,6 +39,10 @@ export const deviceSchema = z.discriminatedUnion('platform', [
   z.object({ platform: z.enum(['android', 'ios']), token: expoToken, offers: z.boolean(), city: city.optional() }),
 ]);
 
+// ── "Tell me about new homes in …" ──
+const placeName = z.string().trim().max(100).regex(/^[\p{L}\p{M}\p{N} .,'()&/-]*$/u);
+export const areaAlertSchema = z.object({ city: placeName.min(2), area: placeName.default(''), rent: z.boolean().default(false) });
+
 // ── Admin reviews ──
 const version = z.unknown().optional().transform(readVersion);
 export const versionSchema = z.object({ version: version.refine((value) => value !== null) });
