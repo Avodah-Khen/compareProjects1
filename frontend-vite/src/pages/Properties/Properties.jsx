@@ -11,6 +11,11 @@ import FilterPanel        from '../../features/property-filters/components/Filte
 import CompareTray        from './PropertiesComponents/CompareTray/CompareTray';
 import ResultsHeader      from '../../features/property-filters/components/ResultsHeader/ResultsHeader';
 import Pagination         from '../../features/properties/components/PropertyPagination/Pagination';
+import AreaButtons        from '../../features/nearby/AreaButtons';
+import AreaAlertButton    from '../../features/nearby/AreaAlertButton';
+import FewResults         from '../../features/nearby/FewResults';
+import NearbyHomes        from '../../features/nearby/NearbyHomes';
+import { useNearby }      from '../../features/nearby/useNearby';
 import DidYouMean         from '../../features/search/DidYouMean/DidYouMean';
 import SelectMenu         from '../../shared/SelectMenu/SelectMenu';
 import Seo                from '../../database/Seo';
@@ -244,6 +249,12 @@ const Properties = ({ addToCompare, removeFromCompare, compareList }) => {
   const totalPages      = data?.totalPages ?? 1;
 
 
+  // ── When the area runs out: areas around it, filter tips, homes nearby ──
+  const listQuery = buildQueryString(normalizeFiltersForAPI(fetchFilters));
+  const isListReady = Boolean(data) && !isPlaceholderData && !showLoadError;
+  const { data: nearby } = useNearby(listQuery, isListReady);
+  const isLastPage = isListReady && page >= totalPages;
+
   // after — replaces both effects above
 
 const [prevSearchFilter, setPrevSearchFilter] = useState(filters.search);
@@ -310,6 +321,25 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
     },
     [location.search, navigate]
   );
+
+  // One change from FewResults: a new budget end, more sizes, or a filter switched off
+  const applyChange = ({ key, value }) => {
+    if (key === 'priceMax') handleFilterChange('budget', { min: filters.budget?.min ?? null, max: value });
+    else if (key === 'priceMin') handleFilterChange('budget', { min: value, max: filters.budget?.max ?? null });
+    else handleFilterChange(key, value ?? (Array.isArray(filters[key]) ? [] : null));
+  };
+
+  // A nearby area: same filters, without the words that named the old place
+  const openArea = ({ area, city }) => {
+    debouncedSearch.cancel();
+    const params = new URLSearchParams(location.search);
+    params.set('city', city);
+    params.set('locality', area);
+    if (nearby?.restOfSearch) params.set('search', nearby.restOfSearch);
+    else params.delete('search');
+    navigate(`/properties?${params.toString()}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   // Stable timer that always runs the latest handleFilterChange. Before, the
   // timer was rebuilt whenever the URL changed, so toggling a filter within
@@ -549,6 +579,9 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
             />
           )}
 
+          {isListReady && <AreaButtons areas={nearby?.areas} place={nearby?.place} onOpen={openArea} />}
+          {isListReady && <FewResults changes={nearby?.changes} onChange={applyChange} />}
+
           {/* Cards */}
           <div className="property-list">
             {showLoadError ? (
@@ -601,6 +634,22 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
             onPageChange={setPage}
             isFetching={isFetching}
           />
+
+          {isLastPage && nearby?.place && (
+            <>
+              {nearby.place.canAlert && <AreaAlertButton place={nearby.place} rent={filters.intent === 'rent'} />}
+              {nearby.areas.length > 0 && (
+                <NearbyHomes
+                  query={listQuery}
+                  sortBy={sortBy}
+                  place={nearby.place}
+                  total={totalProperties}
+                  addToCompare={addToCompare}
+                  compareIds={compareIdSet}
+                />
+              )}
+            </>
+          )}
         </div>
 
       </div>

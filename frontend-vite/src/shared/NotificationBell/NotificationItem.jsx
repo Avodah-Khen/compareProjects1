@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bell, CircleCheck, CircleX, Megaphone, MessageSquare, X } from "lucide-react";
+import { Bell, CircleCheck, CircleX, House, Megaphone, MessageSquare, X } from "lucide-react";
 import { formatWhen } from "../../features/customer-dashboard/CustomerProfileDashComponents/tabs/enquiryFormat";
 
 // Same types as backend/services/notificationService.js
@@ -11,6 +11,7 @@ const LOOKS = {
   agent_rejected: [CircleX, "is-bad"],
   agent_suspended: [CircleX, "is-bad"],
   new_enquiry: [MessageSquare, ""],
+  area_alert: [House, ""],
   broadcast: [Megaphone, ""],
 };
 

@@ -14,6 +14,7 @@ vi.mock("../../../../../api/api", () => ({ default: { put: vi.fn(), delete: vi.f
 vi.mock("../../../../../config/firebase", () => ({ CustomerAuth: { currentUser: null } }));
 vi.mock("firebase/auth", () => ({ EmailAuthProvider: { credential: (...args) => args }, reauthenticateWithCredential: vi.fn(), verifyBeforeUpdateEmail: vi.fn(), updatePassword: vi.fn(), signOut: vi.fn() }));
 vi.mock("../../../../../shared/push/push", () => ({ CUSTOMER_DEVICES: "/api/customers/devices", enablePush: vi.fn(), pushErrorText: () => "no", pushStatus: vi.fn(), unlinkPush: vi.fn() }));
+vi.mock("../../../../nearby/AreaAlerts", () => ({ default: () => null })); // has its own test
 vi.mock("react-hot-toast", () => ({ default: { success: vi.fn(), error: vi.fn() } }));
 
 const asha = { customerName: "Asha", customerEmail: "asha@example.com", customerPhone: "+919876543210" };

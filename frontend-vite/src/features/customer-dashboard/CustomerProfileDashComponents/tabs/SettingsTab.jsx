@@ -9,6 +9,7 @@ import API from "../../../../api/api";
 import { changeEmailSchema, changePasswordSchema, customerProfileSchema, firstFormError, formErrors } from "../../../../utils/formSchemas";
 import toastError from "../../../../utils/toastError";
 import DeleteAccount from "./DeleteAccount";
+import AreaAlerts from "../../../nearby/AreaAlerts";
 import { CUSTOMER_DEVICES, enablePush, pushErrorText, pushStatus } from "../../../../shared/push/push";
 
 const SETTINGS_TABS = [
@@ -283,6 +284,8 @@ const SettingsTab = ({ initialSection = "account" }) => {
                 </button>
               </div>
             )}
+            <div className="settings-divider" />
+            <AreaAlerts />
           </div>
         );
 
