@@ -5,6 +5,8 @@ import mongoose from "mongoose";
 import request from "supertest";
 import { startTestDb, stopTestDb, clearTestDb } from "./helpers/db.js";
 import { createProperty } from "./helpers/fixtures.js";
+import fullApp from "./helpers/testApp.js";
+import { invalidatePropertyCaches } from "../utils/propertyCache.js";
 import Property from "../models/Property.js";
 import { searchProperties } from "../controllers/searchController.js";
 import { buildSearchIntent, sanitiseQuery, searchCache } from "../services/searchService.js";
@@ -35,7 +37,7 @@ afterAll(async () => {
 });
 
 afterEach(async () => {
-  searchCache.flushAll();
+  invalidatePropertyCaches();
   await clearTestDb();
 });
 
@@ -76,13 +78,33 @@ describe("GET /api/properties/search", () => {
     expect(res.body.properties).toEqual([]);
   });
 
-  it("falls back to a fuzzy match for typos and flags it", async () => {
+  it("corrects a typo and flags it", async () => {
     await listing({ title: "Prestige Lakeside" });
 
     const res = await search("prestge");
 
     expect(res.body.fuzzy).toBe(true);
+    expect(res.body.spelling).toEqual({ correctedTo: "prestige" });
     expect(res.body.properties[0].title).toBe("Prestige Lakeside");
+  });
+
+  it("suggests exactly the listing page's first results", async () => {
+    const at = (day) => new Date(2026, 0, day);
+    const tower = { projectName: "Cliff Tower", developerName: "Rizvi Builders", locality: "Bandra West" };
+    await listing({ ...tower, title: "Cliff 3 BHK", bhk: 3, price: 30_000_000, createdAt: at(9) });
+    await listing({ ...tower, title: "Cliff 2 BHK", bhk: 2, price: 20_000_000, createdAt: at(1) });
+    await listing({ title: "Old Featured", locality: "Bandra East", featured: true, createdAt: at(2) });
+    await listing({ title: "Newer", locality: "Bandra East", createdAt: at(5) });
+    await listing({ title: "Elsewhere", locality: "Worli", description: "Close to Bandra" });
+
+    for (const text of ["bandra", "bandraa", "tower", "2 bhk bandra", "mumbai", "zzzzzz"]) {
+      const page = (await request(fullApp).get(`/api/properties?search=${encodeURIComponent(text)}&limit=3`)).body;
+      const box = (await search(text, "&limit=3")).body;
+      // A card's title is its cheapest unit's
+      expect(box.properties.map((p) => p.title), text).toEqual(page.data.map((p) => p.title));
+      expect(box.spelling, text).toEqual(page.spelling);
+    }
+    expect((await search("bandraa")).body.properties.map((p) => p.title)).toEqual(["Old Featured", "Cliff 2 BHK", "Newer"]);
   });
 
   it("finds project names that contain digits", async () => {
@@ -94,9 +116,8 @@ describe("GET /api/properties/search", () => {
     expect(res.body.properties.map((p) => p.title)).toEqual(["M3M Golf Estate"]);
   });
 
-  it("keeps parsed filters on fuzzy matches", async () => {
-    // Title is almost the query itself, so Fuse would match it if the
-    // price filter weren't applied — the listing costs ₹2 crore.
+  it("keeps parsed filters on corrected searches", async () => {
+    // The title matches, but the listing costs ₹2 crore.
     await listing({ title: "Prestige 2 BHK under 50 lakh", bhk: 2, price: 20_000_000 });
 
     const res = await search("prestge 2 bhk under 50 lakh");

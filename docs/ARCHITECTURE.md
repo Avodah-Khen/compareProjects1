@@ -31,7 +31,9 @@ Pick `protect` vs `protectCustomer` by user type. They populate different `req` 
 
 ## Search pipeline
 
-`backend/services/searchService.js`: Mongo text search → prefix-anchored regex on city/locality/state (title intentionally unanchored) → Fuse.js fuzzy fallback (capped at 300 docs), with a `NodeCache` layer (120s TTL). Query parsing (property type, price with lakh/crore, location) is centralized in `buildSearchIntent()` so a future move to Atlas Search only replaces execution. Don't bypass `buildSearchIntent`/`sanitiseQuery`; extend them. `backend/services/locationSearchService.js` uses a similar layered/cached pattern for State → City → Locality.
+`backend/services/searchService.js`: the home page suggestions (`runSearch`, `/api/properties/search`) are the listing page's first results for the same words: both use `resolveListingSearch()` and the grouping/order in `constants/listingGroups.js`. Suggestions have a `NodeCache` layer (120s TTL). Query parsing (property type, price with lakh/crore, location) is centralized in `buildSearchIntent()` so a future move to Atlas Search only replaces execution. Don't bypass `buildSearchIntent`/`sanitiseQuery`; extend them. `backend/services/locationSearchService.js` uses a similar layered/cached pattern for State → City → Locality.
+
+In `resolveListingSearch()`, a word that names a listing, place or developer is not looked up in descriptions, and a word no approved listing contains goes to `spellingService.js`, which corrects it, offers suggestions or names a real area without listings (`spelling` in the response). Real places are never corrected; they come from `constants/cityAreas.json`, a copy of the frontend's `cityAreas.json` (after changing that, run `node scripts/syncAreaNames.js`; a test checks they match).
 
 ## Frontend structure
 

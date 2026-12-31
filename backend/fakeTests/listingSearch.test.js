@@ -49,6 +49,46 @@ describe("GET /api/properties?search=", () => {
     expect(await search("lodha park")).toEqual(["Lodha Park"]);
   });
 
+  it("doesn't return a listing that only mentions the place in its description", async () => {
+    await listing({ title: "Hill View", city: "Mumbai", locality: "Bandra West" });
+    await listing({ title: "Aurum Arts", city: "Mumbai", locality: "Worli", description: "Close to Bandra Kurla Complex" });
+
+    expect(await search("bandra")).toEqual(["Hill View"]);
+    // Still not offered when the other filters leave nothing in Bandra.
+    expect(await search("bandra", "&intent=rent")).toEqual([]);
+    expect(await search("5 bhk bandra")).toEqual([]);
+  });
+
+  it("searches descriptions for words that name no listing or place", async () => {
+    await listing({ title: "Hill View", city: "Mumbai", locality: "Bandra West", description: "Has a gymnasium" });
+    await listing({ title: "Aurum Arts", city: "Mumbai", locality: "Worli", description: "Gymnasium, near Bandra" });
+
+    expect(await search("gymnasium")).toEqual(["Aurum Arts", "Hill View"]);
+    expect(await search("bandra gymnasium")).toEqual(["Hill View"]);
+  });
+
+  it("doesn't match a place in a developer's name", async () => {
+    await listing({ title: "Hill View", locality: "Bandra West" });
+    await listing({ title: "Victory House", locality: "Mahim West", developerName: "Rizvi Builders Bandra" });
+
+    expect(await search("bandra")).toEqual(["Hill View"]);
+    expect(await search("rizvi")).toEqual(["Victory House"]);
+  });
+
+  it("doesn't take part of a name for the whole word", async () => {
+    await listing({ title: "Gymkhana Road Homes" });
+    await listing({ title: "Sea View", description: "Pool and gym" });
+
+    expect(await search("gym")).toEqual(["Gymkhana Road Homes", "Sea View"]);
+  });
+
+  it("finds listings by developer name", async () => {
+    await listing({ title: "Hill View", developerName: "Rustomjee Group" });
+    await listing({ title: "Sea View", developerName: "Ajmera Group" });
+
+    expect(await search("rustomjee")).toEqual(["Hill View"]);
+  });
+
   it("applies bhk, type and price read from the words", async () => {
     await listing({ title: "Match", city: "Pune", bhk: 2, propertyType: "Flats/Apartments", price: 6_000_000 });
     await listing({ title: "Too big", city: "Pune", bhk: 3, propertyType: "Flats/Apartments", price: 6_000_000 });

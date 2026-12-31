@@ -19,7 +19,8 @@ import { ownerFilter } from '../middleware/listingOwner.js';
 import { LISTED_BY, LISTING_STATUS, OWNER_MODEL } from '../constants/roles.js';
 import { changedFields } from '../utils/changedFields.js';
 import { verifyListingMedia } from '../services/listingMedia.js';
-import { buildListingSearch } from '../services/searchService.js';
+import { CHEAPEST_UNIT_SORT, GROUP_KEY_EXPR, NO_PRICE_EXPR, RELEVANCE_SORT } from '../constants/listingGroups.js';
+import { resolveListingSearch } from '../services/searchService.js';
 import { getPopularComparisonGroups } from '../services/popularComparisonService.js';
 import logger from '../utils/logger.js';
 import { safeErrorMeta } from '../utils/safeError.js';
@@ -54,8 +55,8 @@ const AREA_BOUNDS = {
 // tied projects differently, and $skip/$limit then shows a project on two
 // pages or on none. ObjectIds grow with insertion, so lastId also keeps
 // "newest" meaningful inside a same-timestamp batch.
-const GROUP_SORT_MAP = {
-  relevance:        { featured: -1, createdAt: -1, lastId: -1 },
+export const GROUP_SORT_MAP = {
+  relevance:        RELEVANCE_SORT,
   'price-low-high': { noPrice: 1, minPrice: 1,  lastId: -1 },
   'price-high-low': { noPrice: 1, minPrice: -1, lastId: -1 },
   newest:           { createdAt: -1, lastId: -1 },
@@ -98,27 +99,6 @@ const AGGREGATION_PROJECTION = {
   listingType: 1,
 };
 
-// A doc only joins a project group when it has a projectKey (i.e. projectName
-// is set), isn't a resale listing, and has a real BHK count (plots/commercial
-// use bhk 0 or no bhk at all). Everything else is grouped under its own _id,
-// i.e. it renders as its own single-unit card — it's never dropped.
-const GROUP_KEY_EXPR = {
-  $cond: [
-    {
-      $and: [
-        { $ifNull: ['$projectKey', false] },
-        { $ne: ['$listingType', 'resale'] },
-        { $or: [
-          { $gt: ['$bhk', 0] },
-          { $and: [{ $eq: ['$bhk', 0] }, { $eq: ['$propertyType', 'Flats/Apartments'] }] }, // 1 RK
-        ] },
-      ],
-    },
-    '$projectKey',
-    '$_id',
-  ],
-};
-
 // Per-unit fields shown in a project card's BHK selector. Also carries the
 // fields that genuinely vary unit-to-unit within the same project (floor,
 // wing, tower, phase, balconies) so the Compare page's DetailsTab still has
@@ -154,7 +134,7 @@ const UNIT_PROJECTION = {
 const toArray = (value) => (value == null ? [] : [].concat(value));
 
 /** Safely parse an integer from a query param with min/max clamping. */
-const clampInt = (value, fallback, min, max) => {
+export const clampInt = (value, fallback, min, max) => {
   const n = parseInt(value, 10);
   if (Number.isNaN(n)) return fallback;
   return Math.max(min, Math.min(max, n));
@@ -472,25 +452,15 @@ const getProjectUnits = asyncHandler(async (req, res) => {
 // ─────────────────────────────────────────────
 
 /**
- * GET /api/properties
+ * The Mongo filter of a listing request. `search`: its free text, already resolved
+ * (searchFor). Also used by the nearby homes (nearbyController.js).
  */
-const getAllApprovedProperties = asyncHandler(async (req, res) => {
-  const page  = clampInt(req.query.page,  1,  1,  MAX_PAGE_NUMBER);
-  const limit = clampInt(req.query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT);
-  const skip  = (page - 1) * limit;
-
-  // Own-key check: a bare lookup would also find inherited names like
-  // "constructor", hand a function to $sort and return a 500.
-  const sortKey = Object.hasOwn(GROUP_SORT_MAP, req.query.sortBy) ? req.query.sortBy : 'relevance';
-  // ?near=lat,lng puts the nearest projects first; an explicit sort choice wins.
-  const near = sortKey === 'relevance' ? parseNear(req.query.near) : null;
-  const groupSort = near ? { distance: 1, ...GROUP_SORT_MAP.relevance } : GROUP_SORT_MAP[sortKey];
-
+export const buildListingQuery = (params, search) => {
   // ── Base query ──────────────────────────────
   const query = { status: 'approved' };
 
   // ── City ─────────────────────────────────────
-  const cityFilter = buildCityFilter(req.query.city);
+  const cityFilter = buildCityFilter(params.city);
   if (cityFilter) query.city = cityFilter;
 
   // ── Who posted it / buy intent ───────────────
@@ -498,7 +468,7 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
   // array/object from ?listedBy[$ne]=x) is ignored, so old links still work.
   // Listings without listedBy predate agents and owners: they are developer
   // listings, and `null` in $in matches a missing field.
-  const { listedBy, intent } = req.query;
+  const { listedBy, intent } = params;
   if (typeof listedBy === 'string' && Object.values(LISTED_BY).includes(listedBy)) {
     query.listedBy = listedBy === LISTED_BY.DEVELOPER
       ? { $in: [LISTED_BY.DEVELOPER, null] }
@@ -516,21 +486,21 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
   ];
 
   for (const key of arrayFilters) {
-    const values = toArray(req.query[key]).filter(Boolean);
+    const values = toArray(params[key]).filter(Boolean);
     if (values.length) query[key] = { $in: values };
   }
 
   // floorLabel arrives comma-separated or repeated
-  if (req.query.floorLabel) {
-    const values = toArray(req.query.floorLabel)
+  if (params.floorLabel) {
+    const values = toArray(params.floorLabel)
       .flatMap((v) => v.split(','))
       .filter(Boolean);
     if (values.length) query.floorLabel = { $in: values };
   }
 
   // ── Amenities (cross-field OR across amenities + facilities + security) ──
-  if (req.query.amenities) {
-    const values = toArray(req.query.amenities).filter(Boolean).flatMap(amenitySpellings);
+  if (params.amenities) {
+    const values = toArray(params.amenities).filter(Boolean).flatMap(amenitySpellings);
     if (values.length) {
       query.$and = query.$and ?? [];
       query.$and.push({
@@ -546,8 +516,8 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
   // ── BHK (supports exact values and "5+" syntax) ──────────────
   // Set only when the panel produced a bhk condition (not for bhk=abc).
   let bhkFromPanel = false;
-  if (req.query.bhk) {
-    const bhkValues = toArray(req.query.bhk);
+  if (params.bhk) {
+    const bhkValues = toArray(params.bhk);
     const exact   = [];
     let   minPlus = null;
 
@@ -581,18 +551,18 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
   }
 
   // ── Area range ───────────────────────────────
-  const area = areaClause(req.query);
+  const area = areaClause(params);
   if (area) query.$and = [...(query.$and ?? []), area];
 
   // ── Bathrooms, age, developer, RERA, photos, posted date… ──
-  const extra = extraFilterClauses(req.query);
+  const extra = extraFilterClauses(params);
   if (extra.length) query.$and = [...(query.$and ?? []), ...extra];
 
   // ── Price range ──────────────────────────────
-  if (req.query.priceMin != null || req.query.priceMax != null) {
+  if (params.priceMin != null || params.priceMax != null) {
     const priceQuery = {};
-    const min = parseFloat(req.query.priceMin);
-    const max = parseFloat(req.query.priceMax);
+    const min = parseFloat(params.priceMin);
+    const max = parseFloat(params.priceMax);
     if (!Number.isNaN(min) && min >= 0) priceQuery.$gte = min;
     if (!Number.isNaN(max) && max >= 0) priceQuery.$lte = max;
     if (Object.keys(priceQuery).length) query.price = priceQuery;
@@ -603,17 +573,41 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
   // Filters picked in the panel win over ones read from the typed words. bhk
   // uses bhkFromPanel because "5+" puts it in an $or, not query.bhk. Price is
   // merged per bound, so a panel minimum keeps a typed "under 50 lakh".
-  const listingSearch = buildListingSearch(req.query.search);
-  if (listingSearch) {
-    for (const [key, value] of Object.entries(listingSearch.filters)) {
+  if (search) {
+    for (const [key, value] of Object.entries(search.filters)) {
       if (key === 'price' && query.price) query.price = { ...value, ...query.price };
       else if (key === 'bhk' ? !bhkFromPanel && query.bhk === undefined : query[key] === undefined) query[key] = value;
     }
-    if (listingSearch.and.length) {
+    if (search.and.length) {
       query.$and = query.$and ?? [];
-      query.$and.push(...listingSearch.and);
+      query.$and.push(...search.and);
     }
   }
+  return query;
+};
+
+/** What the typed words mean, or null without any. */
+export const searchFor = (params) => resolveListingSearch(params.search, {
+  cities: toArray(params.city).filter((city) => typeof city === 'string' && city),
+});
+
+/**
+ * GET /api/properties
+ */
+const getAllApprovedProperties = asyncHandler(async (req, res) => {
+  const page  = clampInt(req.query.page,  1,  1,  MAX_PAGE_NUMBER);
+  const limit = clampInt(req.query.limit, DEFAULT_PAGE_LIMIT, 1, MAX_PAGE_LIMIT);
+  const skip  = (page - 1) * limit;
+
+  // Own-key check: a bare lookup would also find inherited names like
+  // "constructor", hand a function to $sort and return a 500.
+  const sortKey = Object.hasOwn(GROUP_SORT_MAP, req.query.sortBy) ? req.query.sortBy : 'relevance';
+  // ?near=lat,lng puts the nearest projects first; an explicit sort choice wins.
+  const near = sortKey === 'relevance' ? parseNear(req.query.near) : null;
+  const groupSort = near ? { distance: 1, ...GROUP_SORT_MAP.relevance } : GROUP_SORT_MAP[sortKey];
+
+  const listingSearch = await searchFor(req.query);
+  const query = buildListingQuery(req.query, listingSearch);
 
   // ── Execute ──────────────────────────────────
   // The unfiltered first page is the most common request, so it is cached
@@ -627,16 +621,18 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
 
   const body = isDefaultView
     ? await withCache(
-        `properties-default:${intent === 'rent' ? 'rent' : 'sale'}:${sortKey}`,
+        `properties-default:${req.query.intent === 'rent' ? 'rent' : 'sale'}:${sortKey}`,
         () => runListing(query, groupSort, skip, limit, page),
         { ttl: DEFAULT_VIEW_CACHE_TTL_SECONDS }
       )
-    : await runListing(query, groupSort, skip, limit, page, near);
+    : await runListing(query, groupSort, skip, limit, page, near && distanceExpr(near));
 
-  res.json(body);
+  // Only on a search with a word we don't know: what we searched instead, or what to ask.
+  res.json(listingSearch?.spelling ? { ...body, spelling: listingSearch.spelling } : body);
 });
 
-const runListing = async (query, groupSort, skip, limit, page, near = null) => {
+// distance: an expression that sorts the nearest first (with distance in groupSort)
+export const runListing = async (query, groupSort, skip, limit, page, distance = null) => {
   // totalProperties: count of individual matching Property documents, exactly
   // the same `Property.countDocuments(query)` call this endpoint has always
   // used (see the git history prior to BHK-variant grouping). It runs
@@ -649,15 +645,15 @@ const runListing = async (query, groupSort, skip, limit, page, near = null) => {
       { $match: query },
       { $project: AGGREGATION_PROJECTION },
       { $addFields: {
-        noPrice: { $cond: [{ $gt: ['$price', 0] }, 0, 1] },
-        ...(near && { distance: distanceExpr(near) }),
+        noPrice: NO_PRICE_EXPR,
+        ...(distance && { distance }),
       } },
       // Sort by price before grouping so the $first-based fields below
       // (title, coverImage, slug…) consistently come from the cheapest unit
       // in the project — the frontend defaults to that unit too. noPrice keeps
       // an unpriced unit from being picked as "cheapest". _id breaks price
       // ties so a card can't switch to a different unit between requests.
-      { $sort: { noPrice: 1, price: 1, _id: 1 } },
+      { $sort: CHEAPEST_UNIT_SORT },
       {
         $group: {
           _id:              GROUP_KEY_EXPR,
@@ -700,7 +696,7 @@ const runListing = async (query, groupSort, skip, limit, page, near = null) => {
           createdAt:        { $max: '$createdAt' },
           lastId:           { $max: '$_id' }, // tiebreaker for GROUP_SORT_MAP; not returned
           noPrice:          { $min: '$noPrice' }, // price-sort key for GROUP_SORT_MAP; not returned
-          ...(near && { distance: { $min: '$distance' } }), // sort key; not returned
+          ...(distance && { distance: { $min: '$distance' } }), // sort key; not returned
           minPrice:         { $min: '$price' },
           maxPrice:         { $max: '$price' },
           bhkList:          { $addToSet: '$bhk' },
@@ -721,7 +717,7 @@ const runListing = async (query, groupSort, skip, limit, page, near = null) => {
 
   const totalProjects = facetResult?.count?.[0]?.n ?? 0;
   // eslint-disable-next-line no-unused-vars -- lastId/noPrice/distance are only sort keys, dropped here
-  const data = (facetResult?.data ?? []).map(({ bhkList, units, popularityScore, lastId, noPrice, distance, ...group }) => ({
+  const data = (facetResult?.data ?? []).map(({ bhkList, units, popularityScore, lastId, noPrice, distance: _distance, ...group }) => ({
     ...withoutExactSpotForIndividuals(group),
     bhkList: [...new Set(bhkList)].filter((v) => v != null).sort((a, b) => a - b),
     units: [...units].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)),

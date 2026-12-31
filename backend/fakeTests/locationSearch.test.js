@@ -49,6 +49,20 @@ describe("GET /api/locations/search", () => {
     expect(city).toMatchObject({ type: "city", city: "Pune", localities: [] });
   });
 
+  it("counts areas that start with the name or end in it after a comma in 'All areas'", async () => {
+    for (const locality of ["Bandra", "Bandra East", "Bandra Kurla Complex", "Kala Nagar, Bandra East", "Bandraland"]) {
+      await createProperty({ status: "approved", city: "Mumbai", locality });
+    }
+    await createProperty({ status: "approved", city: "Pune", locality: "Bandra Road" });
+
+    const { results } = (await request(app).get("/api/locations/search?q=bandra")).body;
+    const groups = results.filter((r) => r.type === "locality-group");
+
+    expect(groups).toHaveLength(1);
+    expect([...groups[0].localities].sort()).toEqual(["Bandra", "Bandra East", "Bandra Kurla Complex", "Kala Nagar, Bandra East"]);
+    expect(groups[0]).toMatchObject({ label: "Bandra — All areas, Mumbai", areaCount: 4 });
+  });
+
   it("never suggests places that only have pending or rejected listings", async () => {
     const developer = await createUser();
     await createProperty({ userId: developer._id, status: "pending", city: "Secretpur", locality: "Hidden" });

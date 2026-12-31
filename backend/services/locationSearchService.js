@@ -13,9 +13,12 @@ const withLocationCache = createCache({ name: "location-search", maxKeys: LOCATI
 // Matches a trailing directional word so "Andheri East" -> "Andheri".
 // Extend this list if your data uses compound directions (e.g. "North West").
 const DIRECTIONAL_SUFFIX = /\s+(east|west|north|south|central)$/i;
-const getBaseLocality = (locality) => locality.replace(DIRECTIONAL_SUFFIX, "").trim();
+export const getBaseLocality = (locality) => locality.replace(DIRECTIONAL_SUFFIX, "").trim();
 
 const escapeRegex = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Matches an area and the areas in it: "Bandra" covers "Bandra West" and "Pali Hill, Bandra". */
+export const areaPattern = (base) => new RegExp(String.raw`(^|,\s*)${escapeRegex(base)}(\W|$)`, "i");
 
 const rankResults = (results, query) => {
   const q = query.toLowerCase();
@@ -40,7 +43,9 @@ const rankResults = (results, query) => {
  * base name, so "Andheri East" + "Andheri West" become:
  *   - two individual entries
  *   - one "Andheri — All areas" entry covering both, only when there's
- *     more than one variant sharing that base.
+ *     more than one variant sharing that base. It also covers areas that start
+ *     with the base name ("Bandra" includes "Bandra Kurla Complex") or name it
+ *     after a comma ("Tagore Nagar, Vikhroli East").
  */
 const buildLocalityResults = (localityDocs) => {
   const groups = new Map(); // key: `${base}|${city}` -> { base, city, members: [{locality, count}] }
@@ -63,13 +68,19 @@ const buildLocalityResults = (localityDocs) => {
       });
     });
 
-    if (members.length > 1) {
+    const inBase = areaPattern(base);
+    const inside = localityDocs
+      .filter(({ _id }) => _id.city === city && inBase.test(_id.locality))
+      .map(({ _id }) => _id.locality);
+    const localities = [...new Set([...members.map((m) => m.locality), ...inside])];
+
+    if (localities.length > 1) {
       results.push({
         type: "locality-group",
         label: `${base} — All areas, ${city}`,
         city,
-        localities: members.map((m) => m.locality),
-        areaCount: members.length,
+        localities,
+        areaCount: localities.length,
       });
     }
   });
