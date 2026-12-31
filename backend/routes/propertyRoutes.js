@@ -32,6 +32,7 @@ import {
   updateProperty,
   deleteProperty,
 } from '../controllers/propertyController.js';
+import { getNearby } from '../controllers/nearbyController.js';
 
 const router = express.Router();
 
@@ -43,6 +44,7 @@ router.get('/localities-by-type', publicLimiter, getPropertiesByType); // footer
 // ── Public – curated / discovery ──────────────────────────────
 router.get('/featured', readLimiter, getFeaturedProperties);//homepage hero
 router.get('/recent', readLimiter, getRecentProperties);//Recently added  homepage 
+router.get('/nearby', readLimiter, getNearby);//homes in the areas around a search, and which filter to change when it finds few
 router.get('/nearby-picks', readLimiter, getNearbyPicks);//picked listings for "Properties near you" on Home
 router.get('/popular-comparisons', readLimiter, getPopularComparisons);//groups of three listings for Home, website and app
 router.get('/search', searchLimiter, searchProperties);//Full-text search — used by ExpandableSearchBar.same limiter can be reused* on any search surface; it's keyed per-IP.
