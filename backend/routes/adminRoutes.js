@@ -9,6 +9,7 @@ import * as adminController from '../controllers/adminController.js';
 import * as agentAdminController from '../controllers/agentAdminController.js';
 import * as developerAdminController from '../controllers/developerAdminController.js';
 import * as broadcastController from '../controllers/broadcastController.js';
+import * as homePicksController from '../controllers/homePicksController.js';
 import { getSupportMessages, resolveSupportMessage } from '../controllers/supportMessageController.js';
 
 router.use(adminActionLimiter);
@@ -51,6 +52,12 @@ router.get('/password-requests', protect, isAdmin, developerAdminController.getP
 router.put('/password-requests/:id/resolve', protect, isAdmin, developerAdminController.resolvePasswordRequest);
 router.get('/support-messages', protect, isAdmin, getSupportMessages);
 router.put('/support-messages/:id/resolve', protect, isAdmin, resolveSupportMessage);
+
+// Which listings the Home rows show, by location
+router.get('/home-picks', protect, isAdmin, homePicksController.getPicks);
+router.put('/home-picks', protect, isAdmin, homePicksController.savePicks);
+router.get('/home-picks/places', protect, isAdmin, homePicksController.getPlaces);
+router.get('/home-picks/listings', protect, isAdmin, homePicksController.findListings);
 
 // Messages to everyone, and the audit list of personal ones
 router.get('/broadcasts', protect, isAdmin, broadcastController.getBroadcasts);

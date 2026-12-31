@@ -21,7 +21,7 @@ import { changedFields } from '../utils/changedFields.js';
 import { verifyListingMedia } from '../services/listingMedia.js';
 import { CHEAPEST_UNIT_SORT, GROUP_KEY_EXPR, NO_PRICE_EXPR, RELEVANCE_SORT } from '../constants/listingGroups.js';
 import { resolveListingSearch } from '../services/searchService.js';
-import { getPopularComparisonGroups } from '../services/popularComparisonService.js';
+import { comparisonRow, featuredRow, nearbyPicks, recentRow } from '../services/homeRowService.js';
 import logger from '../utils/logger.js';
 import { safeErrorMeta } from '../utils/safeError.js';
 import { recordSourceOf } from '../utils/recordSource.js';
@@ -303,35 +303,17 @@ const getDevelopers = asyncHandler(async (req, res) => {
 // Public – Featured & Recent
 // ─────────────────────────────────────────────
 
-const FEATURED_FIELDS =
-  'title city locality price bhk furnishing area reraDate coverImage ' +
-  'pricePerSqft slug developerName propertyType galleryImages reraNumber ' +
-  'possessionStatus description listedBy projectName metadata.moderation.verifiedAt';
+// Home rows: ?city= and ?area= (the visitor's own area) bring up what an admin
+// picked for that place first (services/homeRowService.js).
+const placeOf = ({ city, area }) => ({ city, area });
 
 /**
  * GET /api/properties/featured
  */
 const getFeaturedProperties = asyncHandler(async (req, res) => {
   const limit = clampInt(req.query.limit, 3, 1, MAX_LIMIT_FEATURED);
-
-  const query = { featured: true, status: 'approved', listingType: { $ne: LISTING_TYPES.RENT } };
-
-  const cityFilter = buildCityFilter(req.query.city);
-  if (cityFilter) query.city = cityFilter;
-
   // ?near=lat,lng: nearest first instead of newest first
-  const near = parseNear(req.query.near);
-  const properties = near
-    ? await Property.aggregate([
-        { $match: query },
-        { $addFields: { distance: distanceExpr(near) } },
-        { $sort: { distance: 1, createdAt: -1, _id: -1 } },
-        { $limit: limit },
-        { $project: Object.fromEntries(FEATURED_FIELDS.split(' ').map((f) => [f, 1])) },
-      ])
-    : await Property.find(query).select(FEATURED_FIELDS).sort({ createdAt: -1 }).limit(limit).lean();
-
-  res.json(properties);
+  res.json(await featuredRow(placeOf(req.query), { limit, near: parseNear(req.query.near) }));
 });
 
 /**
@@ -339,23 +321,14 @@ const getFeaturedProperties = asyncHandler(async (req, res) => {
  */
 const getRecentProperties = asyncHandler(async (req, res) => {
   const limit = clampInt(req.query.limit, 6, 1, MAX_LIMIT_RECENT);
+  res.json(await recentRow(placeOf(req.query), { limit }));
+});
 
-  const query = { status: 'approved', listingType: { $ne: LISTING_TYPES.RENT } };
-
-  const cityFilter = buildCityFilter(req.query.city);
-  if (cityFilter) query.city = cityFilter;
-
-  const properties = await Property.find(query)
-    .select(
-      'title city locality price bhk furnishing area coverImage ' +
-      'developerName propertyType slug createdAt ' +
-      'listedBy projectName possessionStatus metadata.moderation.verifiedAt'
-    )
-    .sort({ createdAt: -1 })
-    .limit(limit)
-    .lean();
-
-  res.json(properties);
+/**
+ * GET /api/properties/nearby-picks?city=&area=
+ */
+const getNearbyPicks = asyncHandler(async (req, res) => {
+  res.json(await nearbyPicks(placeOf(req.query)));
 });
 
 // ─────────────────────────────────────────────
@@ -766,10 +739,10 @@ const getPropertyById = asyncHandler(async (req, res) => {
 });
 
 /**
- * GET /api/properties/popular-comparisons?city=
+ * GET /api/properties/popular-comparisons?city=&area=
  */
 const getPopularComparisons = asyncHandler(async (req, res) => {
-  res.json(await getPopularComparisonGroups(req.query.city));
+  res.json(await comparisonRow(placeOf(req.query)));
 });
 
 // POST /api/properties/:id/view — a buyer opened the listing's page. Not counted
@@ -1292,6 +1265,7 @@ export {
   getLocalitiesByCity,
   getFeaturedProperties,
   getRecentProperties,
+  getNearbyPicks,
   getPopularComparisons,
   getRelatedProperties,
   getProjectUnits,
