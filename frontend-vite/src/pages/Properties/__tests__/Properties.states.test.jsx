@@ -55,7 +55,7 @@ function renderPage(url = "/properties") {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[url]}>
-        <Properties addToCompare={vi.fn()} removeFromCompare={vi.fn()} compareList={[]} />
+        <Properties addToCompare={vi.fn()} compareList={[]} />
       </MemoryRouter>
     </QueryClientProvider>
   );

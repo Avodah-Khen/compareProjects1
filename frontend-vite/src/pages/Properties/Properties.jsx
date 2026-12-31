@@ -1,5 +1,5 @@
 // pages/Properties/Properties
-import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQuery, keepPreviousData } from '@tanstack/react-query';
 
@@ -8,7 +8,6 @@ import { X, SlidersHorizontal, ChevronLeft } from 'lucide-react';
 import { PropertyCardSkeletons } from '../../shared/SkeletonComponents/PropertyListSkeleton';
 import PropertyCard       from '../../features/properties/components/PropertyCard/PropertyCard';
 import FilterPanel        from '../../features/property-filters/components/FilterPanel/FilterPanel';
-import CompareTray        from './PropertiesComponents/CompareTray/CompareTray';
 import ResultsHeader      from '../../features/property-filters/components/ResultsHeader/ResultsHeader';
 import Pagination         from '../../features/properties/components/PropertyPagination/Pagination';
 import AreaButtons        from '../../features/nearby/AreaButtons';
@@ -172,7 +171,7 @@ const fetchFilterOptions = async () => {
 // Main component
 // ─────────────────────────────────────────────
 
-const Properties = ({ addToCompare, removeFromCompare, compareList }) => {
+const Properties = ({ addToCompare, compareList }) => {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -601,30 +600,15 @@ if (prevFiltersAndSort.filters !== filters || prevFiltersAndSort.sortBy !== sort
             ) : projects.length === 0 ? (
               <EmptyState onReset={clearFilters} place={data?.spelling?.emptyPlace} />
             ) : (
-              <>
-                {projects.map((project, index) => {
-                  const isSecond        = index === 1;
-                  const isSixthMultiple = (index + 1) % 6 === 0 && !isSecond;
-                  const showTray        = compareList.length > 0 && (isSecond || isSixthMultiple);
-
-                  return (
-                    <React.Fragment key={project._id}>
-                      <PropertyCard
-                        property={project}
-                        addToCompare={addToCompare}
-                        compareIds={compareIdSet}
-                        priority={index === 0}
-                      />
-                      {showTray && (
-                        <CompareTray
-                          compareList={compareList}
-                          removeFromCompare={removeFromCompare}
-                        />
-                      )}
-                    </React.Fragment>
-                  );
-                })}
-              </>
+              projects.map((project, index) => (
+                <PropertyCard
+                  key={project._id}
+                  property={project}
+                  addToCompare={addToCompare}
+                  compareIds={compareIdSet}
+                  priority={index === 0}
+                />
+              ))
             )}
           </div>
 
