@@ -1,5 +1,5 @@
-// Home "New launch projects in {city}" (heading only: the data is still the 3
-// newest approved listings of any kind). Intro column (title, subtitle, arrows,
+// Home "New launch projects in {city}" (heading only: the data is the 3
+// newest approved listings of any kind, after what an admin picked for the visitor's place). Intro column (title, subtitle, arrows,
 // "View all") beside tall photo cards: name and place on the photo, and a
 // details sheet (price, facts, Compare, "View details") that slides up on hover/focus. Shortlist heart on the photo.
 // The arrows scroll the row and only show when it overflows (tablets, phones).
@@ -24,7 +24,8 @@ const LIMIT = 3;
 
 const RecentlyAdded = () => {
   const navigate = useNavigate();
-  const { city } = useCity();
+  const { city, place } = useCity();
+  const visitorArea = place?.title;
   const { compareIds, toggleCompare } = useCompareToggle();
 
   const {
@@ -32,11 +33,12 @@ const RecentlyAdded = () => {
     isLoading,
     isError,
   } = useQuery({
-    queryKey: ["recent-properties", city ?? "all"],
+    queryKey: ["recent-properties", city ?? "all", visitorArea],
     queryFn: async () => {
       const params = new URLSearchParams();
       params.append("limit", LIMIT);
       if (city) params.append("city", city);
+      if (visitorArea) params.append("area", visitorArea);
 
       const res = await API.get(`/api/properties/recent?${params.toString()}`);
       return Array.isArray(res.data) ? res.data : [];
