@@ -39,6 +39,7 @@ const searchProperties = asyncHandler(async (req, res) => {
   return res.status(200).json({
     properties: result.properties,
     fuzzy: result.fuzzy,
+    ...(result.spelling && { spelling: result.spelling }),
   });
 });
 

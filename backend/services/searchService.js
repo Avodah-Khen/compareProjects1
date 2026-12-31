@@ -6,19 +6,21 @@
 // Future migration to Altas Search/ElasticSearch
 // Migration checklist (future):
 //   1. Add Atlas Search index in the Atlas UI (autocomplete on title/city/locality)
-//   2. Replace mongoTextSearch() with atlasSearch() below
-//   3. Delete Fuse.js fallback — Atlas handles typos natively
+//   2. Replace topListings() with atlasSearch() below
+//   3. Delete spellingService.js — Atlas handles typos natively
 //   4. Remove PropertyTextIndex from Property.js (optional, keep for fallback safety)
 //
-// Current strategy: Text Search → Regex (anchored) → Fuse.js (capped)
+// Current strategy: the suggestions are the listing page's first results
+//                   (resolveListingSearch), typos fixed by spellingService.js
 // Atlas strategy:   Atlas Search autocomplete (single pass, no fallbacks needed)
 // ─────────────────────────────────────────────────────────────────────────────
 
-import Fuse from 'fuse.js';
 import NodeCache from 'node-cache';
 import Property from '../models/Property.js';
 import { LISTED_BY } from '../constants/roles.js';
 import { LISTING_TYPES, TYPES_WITH_BHK } from '../constants/listingRules.js';
+import { CHEAPEST_UNIT_SORT, GROUP_KEY_EXPR, NO_PRICE_EXPR, RELEVANCE_SORT } from '../constants/listingGroups.js';
+import { checkSpelling } from './spellingService.js';
 
 // ─── Cache ───────────────────────────────────────────────────────────────────
 // TTL 120s — long enough to absorb repeated keystrokes, short enough to stay fresh.
@@ -45,8 +47,19 @@ export function normaliseScope({ intent, listedBy } = {}) {
   };
 }
 
-// Filters the tab adds; not something the typed words said.
-const SCOPE_FILTER_KEYS = new Set(['status', 'listingType', 'listedBy']);
+function scopeFilters(scope) {
+  const filters = {
+    status: 'approved',
+    listingType: scope.rent ? LISTING_TYPES.RENT : { $ne: LISTING_TYPES.RENT },
+  };
+  // Listings without listedBy predate owners/agents: they are developer listings.
+  if (scope.listedBy) {
+    filters.listedBy = scope.listedBy === LISTED_BY.DEVELOPER
+      ? { $in: [LISTED_BY.DEVELOPER, null] }
+      : scope.listedBy;
+  }
+  return filters;
+}
 
 // ─── Input sanitisation ───────────────────────────────────────────────────────
 // Strip anything that isn't a word character, space, comma, dot, or hyphen.
@@ -165,21 +178,11 @@ const fetchLimitFor = (limit) => Math.min(limit * 3, 30);
 // listing page sets listingType/listedBy itself.
 export function buildSearchIntent(q, scope) {
   const intent = {
-    filters: { status: 'approved' },
+    filters: scope ? scopeFilters(scope) : { status: 'approved' },
     locationTerms: [],
     textQuery: '',
     rawQuery: q,
   };
-
-  if (scope) {
-    intent.filters.listingType = scope.rent ? LISTING_TYPES.RENT : { $ne: LISTING_TYPES.RENT };
-    // Listings without listedBy predate owners/agents: they are developer listings.
-    if (scope.listedBy) {
-      intent.filters.listedBy = scope.listedBy === LISTED_BY.DEVELOPER
-        ? { $in: [LISTED_BY.DEVELOPER, null] }
-        : scope.listedBy;
-    }
-  }
 
   const lower = q.toLowerCase();
 
@@ -243,9 +246,6 @@ export function buildSearchIntent(q, scope) {
   return intent;
 }
 
-const hasStructuredFilters = (intent) =>
-  Object.keys(intent.filters).some((key) => !SCOPE_FILTER_KEYS.has(key));
-
 // ─── Listing page search (GET /api/properties?search=) ───────────────────────
 // Same parsing as the dropdown, returned as pieces of the listing page's Mongo
 // filter instead of a ranked result list:
@@ -255,7 +255,17 @@ const hasStructuredFilters = (intent) =>
 //   "baner pune" needs both words.
 // Returns null when the search gives nothing usable.
 const LISTING_TEXT_FIELDS = ['title', 'description', 'locality', 'city', 'state'];
+// What a listing is, as opposed to what its description happens to mention.
+const LISTING_NAME_FIELDS = ['title', 'projectName', 'developerName', 'locality', 'city', 'state'];
+// For a place word: a developer called "Rizvi Builders Bandra" also builds in Mahim.
+const LISTING_PLACE_FIELDS = LISTING_NAME_FIELDS.filter((field) => field !== 'developerName');
 const MAX_LISTING_WORDS = 3; // each word is 5 unanchored regexes, so keep the cost bounded
+
+function wordClause(word, fields, { whole = false } = {}) {
+  const escaped = escapeRegex(word);
+  const text = new RegExp(whole ? String.raw`(^|\W)${escaped}(\W|$)` : escaped, 'i');
+  return { $or: fields.map((field) => ({ [field]: text })) };
+}
 
 export function buildListingSearch(raw) {
   if (typeof raw !== 'string') return null;
@@ -274,86 +284,74 @@ export function buildListingSearch(raw) {
   // Only filter-like words ("rent", "building") and nothing else to apply:
   // search them as plain text rather than ignoring the box.
   if (!words.length && !Object.keys(filters).length) words = wordsOf(query.toLowerCase());
-  const and = words.slice(0, MAX_LISTING_WORDS).map((word) => {
-    const text = new RegExp(escapeRegex(word), 'i');
-    return { $or: LISTING_TEXT_FIELDS.map((field) => ({ [field]: text })) };
-  });
+  words = words.slice(0, MAX_LISTING_WORDS);
+  const and = words.map((word) => wordClause(word, LISTING_TEXT_FIELDS));
 
   if (!and.length && !Object.keys(filters).length) return null;
-  return { filters, and };
+  return { filters, and, words };
 }
 
-// ─── Strategy 1: MongoDB Text Search (primary — uses PropertyTextIndex) ───────
-async function mongoTextSearch(intent, limit) {
-  // Nothing name-like to search for (e.g. "2 bhk under 50 lakh") — let the
-  // filter-based regex strategy handle it.
-  if (!intent.textQuery) return [];
+// buildListingSearch, with each word that names a listing or place kept out of
+// the descriptions: "bandra" must not return a Worli project described as
+// "close to Bandra Kurla Complex". A word no approved listing is named after
+// ("gym", "sea view") still searches the descriptions. Whole words only, so a
+// "Gymkhana Road" doesn't turn "gym" into a place.
+//
+// When a word is in no approved listing at all, `spelling` says what to tell the
+// shopper (see checkSpelling). A correction is already applied to filters/and.
+export async function resolveListingSearch(raw, { cities = [] } = {}) {
+  const search = buildListingSearch(raw);
+  if (!search) return null;
 
-  const docs = await Property.find(
-    { $text: { $search: intent.textQuery }, ...intent.filters },
-    { score: { $meta: 'textScore' } }
-  )
-    .sort({ score: { $meta: 'textScore' } })
-    .select(SEARCH_PROJECTION)
-    .limit(fetchLimitFor(limit))
-    .lean();
+  const resolved = await matchWords(search);
+  const spelling = await checkSpelling(sanitiseQuery(raw), resolved.unknown, cities);
+  if (!spelling?.correctedTo) return { ...resolved, spelling };
 
-  return dedupeListings(docs, limit);
+  const corrected = buildListingSearch(spelling.correctedTo);
+  return corrected ? { ...(await matchWords(corrected)), spelling } : { ...resolved, spelling: null };
 }
 
-// ─── Strategy 2: Regex (anchored — uses compound indexes) ────────────────────
-// Anchoring with ^ means MongoDB CAN use the index for city/locality lookups.
-// Only runs when locationTerms has a term that passed the ≥3-char guard above,
-// or when the query parsed into real filters ("2 bhk under 50 lakh").
-async function regexSearch(intent, limit) {
-  const filters = { ...intent.filters };
-  const loc = intent.locationTerms[0];
-
-  // No location and no filters means the query told us nothing — returning
-  // { status: 'approved' } here would show arbitrary listings as "matches".
-  if (!loc && !hasStructuredFilters(intent)) return [];
-
-  if (loc) {
-    const escaped = escapeRegex(loc);
-    // ^ anchor = index-eligible on fields with a standard index
-    filters.$or = [
-      { city:     new RegExp(`^${escaped}`, 'i') },
-      { locality: new RegExp(`^${escaped}`, 'i') },
-      { state:    new RegExp(`^${escaped}`, 'i') },
-      { title:    new RegExp(escaped,       'i') }, // title intentionally unanchored
-    ];
-  }
-
-  const docs = await Property.find(filters)
-    .select(SEARCH_PROJECTION)
-    .limit(fetchLimitFor(limit))
-    .lean();
-
-  return dedupeListings(docs, limit);
+async function matchWords({ filters, and, words }) {
+  const isUsed = (clause) => Property.exists({ status: 'approved', ...clause });
+  const unknown = [];
+  const clauses = await Promise.all(words.map(async (word, i) => {
+    const startsPlace = new RegExp(String.raw`^${escapeRegex(word)}(\W|$)`, 'i');
+    if (await isUsed({ $or: [{ locality: startsPlace }, { city: startsPlace }] })) {
+      return wordClause(word, LISTING_PLACE_FIELDS);
+    }
+    if (await isUsed(wordClause(word, LISTING_NAME_FIELDS, { whole: true }))) {
+      return wordClause(word, LISTING_NAME_FIELDS);
+    }
+    if (!(await isUsed(and[i]))) unknown.push(word);
+    return and[i];
+  }));
+  return { filters, and: clauses, words, unknown };
 }
 
-// ─── Strategy 3: Fuse.js (typo-tolerant, capped at 300 docs) ─────────────────
-// Newest first, so the cap keeps current listings rather than an arbitrary 300.
-// Parsed filters still apply, so a fuzzy "best match" never breaks the price,
-// BHK or type the user asked for.
-async function fuseSearch(intent, limit) {
-  const recentApproved = await Property.find(intent.filters)
-    .sort({ createdAt: -1 })
-    .select(SEARCH_PROJECTION)
-    .limit(300) // hard cap — prevents memory spike
-    .lean();
+// ─── Suggestions ──────────────────────────────────────────────────────────────
+// The first cards the listing page shows for the same words: same filter, same
+// grouping of a project's units, same order.
+async function topListings(filter, limit) {
+  const groups = await Property.aggregate([
+    { $match: filter },
+    { $project: { projectKey: 1, listingType: 1, bhk: 1, propertyType: 1, price: 1, featured: 1, createdAt: 1 } },
+    { $addFields: { noPrice: NO_PRICE_EXPR } },
+    { $sort: CHEAPEST_UNIT_SORT },
+    { $group: {
+      _id:       GROUP_KEY_EXPR,
+      unit:      { $first: '$_id' },
+      featured:  { $max: '$featured' },
+      createdAt: { $max: '$createdAt' },
+      lastId:    { $max: '$_id' },
+    } },
+    { $sort: RELEVANCE_SORT },
+    { $limit: fetchLimitFor(limit) },
+  ]);
 
-  const fuse = new Fuse(recentApproved, {
-    keys: [
-      { name: 'title',    weight: 0.5 },
-      { name: 'city',     weight: 0.3 },
-      { name: 'locality', weight: 0.2 },
-    ],
-    threshold: 0.35,
-    includeScore: true,
-  });
-
-  return dedupeListings(fuse.search(intent.rawQuery).map(r => r.item), limit);
+  const ids = groups.map(({ unit }) => unit);
+  const docs = await Property.find({ _id: { $in: ids } }).select(SEARCH_PROJECTION).lean();
+  const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
+  return dedupeListings(ids.map((id) => byId.get(String(id))).filter(Boolean), limit);
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -443,25 +441,20 @@ export async function runSearch(rawQuery, limit = 5, rawScope = {}) {
   const cached = cache.get(cacheKey);
   if (cached) return cached;
 
-  const intent = buildSearchIntent(query, scope);
-  const n = Number(limit);
+  const search = await resolveListingSearch(query);
+  if (!search) return { properties: [], fuzzy: false };
 
-  // 1. Text search (primary — weighted index, fast)
-  let properties = await mongoTextSearch(intent, n);
-  let fuzzy = false;
-
-  // 2. Anchored regex fallback (uses compound status+city index)
-  if (properties.length === 0) {
-    properties = await regexSearch(intent, n);
-  }
-
-  // 3. Fuse.js last resort (typo tolerance, capped at 300 docs)
-  if (properties.length === 0) {
-    properties = await fuseSearch(intent, n);
-    if (properties.length > 0) fuzzy = true;
-  }
-
-  const result = { properties, fuzzy };
+  const { filters, and, spelling } = search;
+  const properties = await topListings(
+    { ...scopeFilters(scope), ...filters, ...(and.length && { $and: and }) },
+    Number(limit)
+  );
+  // fuzzy: these are results for a corrected spelling
+  const result = {
+    properties,
+    fuzzy: Boolean(spelling?.correctedTo) && properties.length > 0,
+    ...(spelling && { spelling }),
+  };
   try {
     cache.set(cacheKey, result);
   } catch {
