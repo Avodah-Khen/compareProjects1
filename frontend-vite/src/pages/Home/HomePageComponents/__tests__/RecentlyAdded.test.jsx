@@ -5,7 +5,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const get = vi.fn();
 vi.mock("../../../../api/api", () => ({ default: { get: (...args) => get(...args) } }));
-vi.mock("../../../../contexts/CityContext", () => ({ useCity: () => ({ city: "Mumbai" }) }));
+vi.mock("../../../../contexts/CityContext", () => ({ useCity: () => ({ city: "Mumbai", place: where.place }) }));
+const where = { place: null };
 const compare = { compareList: [], addToCompare: vi.fn(), removeFromCompare: vi.fn() };
 vi.mock("../../../../contexts/CompareContext", () => ({ useCompare: () => compare }));
 const heart = { isSaved: false, handleToggleHeart: vi.fn() };
@@ -54,6 +55,15 @@ describe("RecentlyAdded", () => {
     expect(get).toHaveBeenCalledWith("/api/properties/recent?limit=3&city=Mumbai");
     expect(screen.getByRole("heading", { name: /new launch projects in mumbai/i })).toBeInTheDocument();
     expect(screen.getByText("2 BHK")).toBeInTheDocument();
+  });
+
+  it("names the visitor's own area, for the picks of that area", async () => {
+    where.place = { title: "Bandra West" };
+    get.mockResolvedValue({ data: [listing] });
+    renderSection();
+    await screen.findByRole("heading", { name: "Sea View Towers" });
+    where.place = null;
+    expect(get).toHaveBeenCalledWith("/api/properties/recent?limit=3&city=Mumbai&area=Bandra+West");
   });
 
   it("does not invent a BHK when the listing has none", async () => {

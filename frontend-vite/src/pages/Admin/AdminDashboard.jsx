@@ -1,7 +1,7 @@
 // frontend-vite/src/pages/Admin/AdminDashboard.jsx
-// Admin shell: banner with the signed-in admin + Listings / Agents / Developers / Notifications tabs. The active tab is in
+// Admin shell: banner with the signed-in admin + Listings / Home page / Agents / Developers / Notifications tabs. The active tab is in
 // the URL (?tab=agents) so a refresh or shared link opens the same tab.
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, Tab, Skeleton } from "@mui/material";
 import { ThemeProvider } from "@mui/material/styles";
@@ -17,12 +17,13 @@ import { DEVELOPER_DEVICES, unlinkPush } from "../../shared/push/push";
 import "./AdminDashboard.css";
 
 // Only loaded when an admin opens the tab.
+const HomePicks = lazy(() => import("../../features/admin/home/HomePicks"));
 const AgentApplications = lazy(() => import("../../features/admin/agents/AgentApplications"));
 const DeveloperAccounts = lazy(() => import("../../features/admin/developers/DeveloperAccounts"));
 const AdminNotifications = lazy(() => import("../../features/admin/notifications/AdminNotifications"));
 
 const TAB_SLIDE_MS = 320; // Material UI moves the tab highlight in 300ms
-const TABS = { LISTINGS: "listings", AGENTS: "agents", DEVELOPERS: "developers", NOTIFICATIONS: "notifications" };
+const TABS = { LISTINGS: "listings", HOME: "home", AGENTS: "agents", DEVELOPERS: "developers", NOTIFICATIONS: "notifications" };
 
 const TabCount = ({ value }) => (value > 0 ? <span className="admin-tab-count">{value > 99 ? "99+" : value}</span> : null);
 
@@ -41,7 +42,13 @@ export default function AdminDashboard() {
   }, [tab]);
 
   // Listings keep their filters in the URL too; switching tab starts clean.
-  const switchTab = (_, next) => setSearchParams(next === TABS.LISTINGS ? {} : { tab: next });
+  // The Home page tab asks first when it has unsaved changes.
+  const leaveRef = useRef(null);
+  const switchTab = (_, next) => {
+    const go = () => setSearchParams(next === TABS.LISTINGS ? {} : { tab: next });
+    if (leaveRef.current) leaveRef.current(go);
+    else go();
+  };
 
   const { data: currentUser } = useQuery({
     queryKey: ["adminMe"],
@@ -120,6 +127,7 @@ export default function AdminDashboard() {
               </span>
             }
           />
+          <Tab value={TABS.HOME} label="Home page" />
           <Tab value={TABS.AGENTS} label="Agents" />
           <Tab
             value={TABS.DEVELOPERS}
@@ -133,7 +141,7 @@ export default function AdminDashboard() {
           <AdminListings />
         ) : (
           <Suspense fallback={loading}>
-            {tab === TABS.AGENTS ? <AgentApplications /> : tab === TABS.DEVELOPERS ? <DeveloperAccounts /> : <AdminNotifications />}
+            {tab === TABS.HOME ? <HomePicks leaveRef={leaveRef} /> : tab === TABS.AGENTS ? <AgentApplications /> : tab === TABS.DEVELOPERS ? <DeveloperAccounts /> : <AdminNotifications />}
           </Suspense>
         )}
       </main>

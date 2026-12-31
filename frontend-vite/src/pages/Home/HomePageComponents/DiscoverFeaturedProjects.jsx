@@ -28,6 +28,7 @@ import {
 // closes it, a click opens the property.
 // With `nearby` it is the "Properties near {area}" row instead: any listing, nearest first, each
 // project once. Hidden until the visitor shares a location.
+// In both, what an admin picked for the visitor's area or city comes first (Admin > Home page).
 const MAX_CARDS = 9;
 const NEAR_FROM = 24; // listings read for the nearby row
 const NO_PROJECTS = [];
@@ -57,6 +58,7 @@ const onePerProject = (list) => {
 const DiscoverFeaturedProjects = ({ nearby = false }) => {
   const { city, setCity, place } = useCity();
   const near = place?.near; // nearest projects first once the visitor shares a location
+  const visitorArea = place?.title;
   const { addToCompare, compareList } = useCompare();
 
   const [hoveredId, setHoveredId] = useState(null);
@@ -71,15 +73,22 @@ const DiscoverFeaturedProjects = ({ nearby = false }) => {
 
   // Cached, so Back to Home shows the row at once and the page doesn't jump
   const { data: projects = NO_PROJECTS } = useQuery({
-    queryKey: ["home-projects", nearby ? "nearby" : "featured", city ?? "all", near],
+    queryKey: ["home-projects", nearby ? "nearby" : "featured", city ?? "all", near, visitorArea],
     queryFn: async () => {
-      const { data } = await API.get(
-        `/api/properties${nearby ? `?limit=${NEAR_FROM}` : `/featured?limit=${MAX_CARDS}`}${
-          city ? `&city=${encodeURIComponent(city)}` : ""
-        }${near ? `&near=${near}` : ""}`
-      );
+      const inCity = city ? `&city=${encodeURIComponent(city)}` : "";
+      const inArea = visitorArea ? `&area=${encodeURIComponent(visitorArea)}` : "";
+      const nearest = near ? `&near=${near}` : "";
+      const [{ data }, picks] = await Promise.all([
+        API.get(nearby
+          ? `/api/properties?limit=${NEAR_FROM}${inCity}${nearest}`
+          : `/api/properties/featured?limit=${MAX_CARDS}${inCity}${nearest}${inArea}`),
+        // Without the picks the row still has the nearest homes
+        nearby ? API.get(`/api/properties/nearby-picks?${(inCity + inArea).slice(1)}`).catch(() => null) : null,
+      ]);
       const list = Array.isArray(data) ? data : data?.properties || data?.data || [];
-      return (nearby ? onePerProject(list).map(toListing) : list).slice(0, MAX_CARDS);
+      if (!nearby) return list.slice(0, MAX_CARDS);
+      const picked = Array.isArray(picks?.data) ? picks.data : [];
+      return onePerProject([...picked, ...list]).map(toListing).slice(0, MAX_CARDS);
     },
     enabled: !nearby || Boolean(near),
     staleTime: 5 * 60 * 1000,
@@ -144,7 +153,7 @@ const DiscoverFeaturedProjects = ({ nearby = false }) => {
               </>
             ) : city ? (
               <>
-                Handpicked projects in <span className="dfp-heading-city">{city}</span>
+                {projects[0].featured ? "Handpicked projects" : "Projects to explore"} in <span className="dfp-heading-city">{city}</span>
               </>
             ) : (
               "Premium properties, handpicked for you"
@@ -152,7 +161,7 @@ const DiscoverFeaturedProjects = ({ nearby = false }) => {
           </h2>
           <p className="dfp-subtext">
             {nearby
-              ? "The closest homes to you, nearest first."
+              ? "Homes in and around your area."
               : "Exclusive residential and commercial projects from India's most trusted developers."}
           </p>
         </div>
@@ -262,7 +271,7 @@ const DiscoverFeaturedProjects = ({ nearby = false }) => {
               />
 
               <div className="dfp-card-tags" aria-hidden="true">
-                {!nearby && (
+                {!nearby && property.featured && (
                   <span className="dfp-tag dfp-tag--featured">
                     <Star size={12} aria-hidden="true" />
                     Featured

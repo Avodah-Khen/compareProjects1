@@ -2,6 +2,8 @@
 // carousel and photo cards as "Handpicked projects" (the dfp- classes are that section's).
 // The backend answers popular: false until enough customers compare the same homes;
 // the groups are then just similar listings, and the heading says so.
+// Groups an admin picked for the visitor's place come first (`picked` says how many); the
+// heading then claims neither that they are popular nor that they are similar.
 // Hidden while loading, on an error and when there is nothing to show.
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -21,19 +23,28 @@ import "./DiscoverFeaturedProjects.css";
 import "./PopularComparisons.css";
 
 const NO_GROUPS = [];
+const HEADINGS = {
+  picked: ["Compare homes", "Three homes side by side, ready to compare."],
+  popular: ["Popular comparisons", "What other buyers are comparing right now."],
+  similar: ["Compare similar homes", "Same type and size, close in price."],
+};
 const nameOf = (p) => p.projectName || p.title || "Untitled property";
 
 const PopularComparisons = () => {
   const navigate = useNavigate();
-  const { city } = useCity();
+  const { city, place } = useCity();
+  const visitorArea = place?.title;
   const { setCompareList } = useCompare();
   const { addAllToCompare } = useCompareToggle();
   const [opening, setOpening] = useState(null);
 
   const { data } = useQuery({
-    queryKey: ["popular-comparisons", city ?? "all"],
+    queryKey: ["popular-comparisons", city ?? "all", visitorArea],
     queryFn: async () => {
-      const query = city ? `?city=${encodeURIComponent(city)}` : "";
+      const params = new URLSearchParams();
+      if (city) params.append("city", city);
+      if (visitorArea) params.append("area", visitorArea);
+      const query = params.size ? `?${params}` : "";
       return (await API.get(`/api/properties/popular-comparisons${query}`)).data;
     },
     staleTime: 5 * 60 * 1000,
@@ -44,6 +55,7 @@ const PopularComparisons = () => {
     useAutoCarousel(groups);
 
   if (!groups.length) return null;
+  const [heading, subtext] = HEADINGS[data.picked ? "picked" : data.popular ? "popular" : "similar"];
 
   const compare = async (key, properties) => {
     setOpening(key);
@@ -76,13 +88,11 @@ const PopularComparisons = () => {
       <div className="dfp-header">
         <div>
           <h2 id="pcmp-heading" className="dfp-heading">
-            {data.popular ? "Popular comparisons" : "Compare similar homes"}
+            {heading}
             {city && <> in <span className="dfp-heading-city">{city}</span></>}
           </h2>
           <p className="dfp-subtext">
-            {data.popular
-              ? "What other buyers are comparing right now."
-              : "Same type and size, close in price."}
+            {subtext}
           </p>
         </div>
 

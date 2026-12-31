@@ -96,4 +96,11 @@ describe("PopularComparisons", () => {
     await waitFor(() => expect(get).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
+
+  it("doesn't call groups an admin picked popular or similar", async () => {
+    get.mockResolvedValue({ data: { popular: true, picked: 1, groups: [{ properties: group.properties }] } });
+    renderSection();
+    expect(await screen.findByRole("heading", { name: "Compare homes in Mumbai" })).toBeInTheDocument();
+    expect(screen.queryByText(/other buyers|close in price/)).not.toBeInTheDocument();
+  });
 });

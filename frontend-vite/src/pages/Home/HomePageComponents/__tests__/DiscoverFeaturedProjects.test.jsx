@@ -25,6 +25,7 @@ vi.mock("react-router-dom", async (importOriginal) => ({
 import DiscoverFeaturedProjects from "../DiscoverFeaturedProjects";
 
 const project = (id, extra = {}) => ({
+  featured: true,
   _id: id,
   title: `Project ${id}`,
   locality: "Baner",
@@ -58,6 +59,13 @@ describe("DiscoverFeaturedProjects", () => {
     expect(await screen.findByRole("heading", { name: /handpicked projects in pune/i })).toBeInTheDocument();
     expect(get).toHaveBeenCalledWith("/api/properties/featured?limit=9&city=Pune");
     expect(screen.getAllByRole("listitem")).toHaveLength(9);
+  });
+
+  it("doesn't call homes nobody chose handpicked or featured", async () => {
+    get.mockResolvedValue({ data: [project("p1", { featured: false })] });
+    renderSection();
+    expect(await screen.findByRole("heading", { name: "Projects to explore in Pune" })).toBeInTheDocument();
+    expect(screen.queryByText("Featured")).not.toBeInTheDocument();
   });
 
   it("is an endless carousel: Previous brings the last project to the front", async () => {
@@ -173,6 +181,23 @@ describe("DiscoverFeaturedProjects", () => {
     fireEvent.click(screen.getAllByRole("listitem")[0]);
     expect(navigate).toHaveBeenLastCalledWith("/property/u1");
     expect(screen.getAllByText("₹90 L").length).toBeGreaterThan(0);
+  });
+
+  it("nearby: shows the picks for the area first, and the row survives without them", async () => {
+    where.place = { title: "Baner", city: "Pune", near: "18.559,73.779" };
+    const answer = (picks) => async (url) => (url.includes("nearby-picks") ? picks() : { data: [project("p1"), project("p2")] });
+    get.mockImplementation(answer(async () => ({ data: [project("p9"), project("p2")] })));
+    const { unmount } = renderSection({ nearby: true });
+    await screen.findByRole("heading", { name: "Properties near Baner" });
+    expect(get).toHaveBeenCalledWith("/api/properties/nearby-picks?city=Pune&area=Baner");
+    const names = () => [...new Set(screen.getAllByRole("listitem").map((card) => card.getAttribute("aria-label")))];
+    expect(names()).toEqual(["Project p9 in Baner, Pune", "Project p2 in Baner, Pune", "Project p1 in Baner, Pune"]);
+    unmount();
+
+    get.mockImplementation(answer(async () => { throw new Error("down"); }));
+    renderSection({ nearby: true });
+    await screen.findByRole("heading", { name: "Properties near Baner" });
+    expect(names()).toHaveLength(2);
   });
 
   it("nearby: asks for nothing and stays hidden without a shared location", () => {
