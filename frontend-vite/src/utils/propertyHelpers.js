@@ -74,6 +74,15 @@ export const getOptimizedImageUrl = (
 
 
 /**
+ * onError for a resized image: try the original once, then the placeholder drawing.
+ */
+export const handleImageError = (original) => (e) => {
+  const img = e.currentTarget;
+  img.src = img.src === original ? fallbackImg : original;
+};
+
+
+/**
  * Gets a property image and applies Cloudinary optimization.
  */
 export const getOptimizedPropertyImage = (
