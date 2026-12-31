@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Routes, Route, useParams } from "react-router-dom";
+import { MemoryRouter, Routes, Route, useLocation, useParams } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import ExpandableSearch from "../ExpandableSearch";
@@ -25,6 +25,8 @@ vi.mock("../../../../contexts/CityContext", () => ({
 
 const PropertyPage = () => <div>Property page {useParams().id}</div>;
 
+const ResultsPage = () => <div>Results page {useLocation().search}</div>;
+
 const NO_POPULAR = { residential: [], commercial: [], retail: [], industrial: [], plot: [] };
 
 // Fresh client per test so cached search results never leak between tests.
@@ -38,6 +40,7 @@ const renderSearch = (props = {}, popular = NO_POPULAR) => {
       <MemoryRouter initialEntries={["/"]}>
         <Routes>
           <Route path="/" element={<ExpandableSearch {...props} />} />
+          <Route path="/properties" element={<ResultsPage />} />
           <Route path="/property/:id" element={<PropertyPage />} />
         </Routes>
       </MemoryRouter>
@@ -106,7 +109,33 @@ describe("ExpandableSearch", () => {
     expect(await screen.findByText("Showing best matches")).toBeInTheDocument();
   });
 
-  it("never shows or submits a late response for an older query", async () => {
+  it("says which spelling the suggestions are for", async () => {
+    API.get.mockResolvedValue({ data: { properties: [property("p1", "Hill View")], fuzzy: true, spelling: { correctedTo: "bandra" } } });
+    const user = userEvent.setup();
+    renderSearch();
+
+    await user.type(screen.getByRole("combobox"), "bandraa");
+
+    expect(await screen.findByText('Showing results for "bandra"')).toBeInTheDocument();
+  });
+
+  it("asks which name was meant, and searches the one that is clicked", async () => {
+    API.get.mockImplementation(async (url) => {
+      if (url.includes("query=mumbra")) return respond([property("p1", "Mumbra Heights")]);
+      if (url.includes("/search?")) return { data: { properties: [], fuzzy: false, spelling: { suggestions: ["mumbai", "mumbra"] } } };
+      return { data: [] };
+    });
+    const user = userEvent.setup();
+    renderSearch();
+
+    await user.type(screen.getByRole("combobox"), "mumbia");
+    await user.click(await screen.findByRole("button", { name: "mumbra" }));
+
+    expect(await screen.findByText("Mumbra Heights")).toBeInTheDocument();
+    expect(screen.getByRole("combobox")).toHaveValue("mumbra");
+  });
+
+  it("never shows a late response for an older query", async () => {
     const first = deferred();
     const second = deferred();
     API.get.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
@@ -121,17 +150,15 @@ describe("ExpandableSearch", () => {
 
     // The aborted "pune" request answers late.
     await act(async () => first.resolve(respond([property("old", "Old Pune Result")])));
-    await user.keyboard("{Enter}");
 
     expect(screen.queryByText("Old Pune Result")).not.toBeInTheDocument();
     expect(screen.getByText("Searching…")).toBeInTheDocument();
-    expect(screen.queryByText(/Property page/)).not.toBeInTheDocument();
 
     await act(async () => second.resolve(respond([property("new", "Pune West Result")])));
     expect(await screen.findByText("Pune West Result")).toBeInTheDocument();
   });
 
-  it("navigates to the first result on Enter", async () => {
+  it("opens the results page on Enter when no suggestion is picked", async () => {
     API.get.mockResolvedValue(respond([property("p1", "Lodha Park"), property("p2", "Lodha Amara")]));
     const user = userEvent.setup();
     renderSearch();
@@ -140,7 +167,17 @@ describe("ExpandableSearch", () => {
     await screen.findByText("Lodha Park");
     await user.keyboard("{Enter}");
 
-    expect(await screen.findByText("Property page p1")).toBeInTheDocument();
+    expect(await screen.findByText("Results page ?search=lodha")).toBeInTheDocument();
+  });
+
+  it("opens the results page for what was typed, without waiting for suggestions", async () => {
+    API.get.mockReturnValue(new Promise(() => {}));
+    const user = userEvent.setup();
+    renderSearch({ scopeParams: { intent: "rent" } });
+
+    await user.type(screen.getByRole("combobox"), " bandra west {Enter}");
+
+    expect(await screen.findByText("Results page ?search=bandra%20west&intent=rent")).toBeInTheDocument();
   });
 
   it("navigates to the arrow-key highlighted result on Enter", async () => {
