@@ -167,12 +167,14 @@ describe("CitySelector location", () => {
 
     it.each([["granted", "Baner"], ["prompt", "Allow location"]])("blocked: shows the steps, and notices a change to %s in the settings", async (state, shown) => {
       const status = Object.assign(new EventTarget(), { state: "denied" });
+      const listen = vi.spyOn(status, "addEventListener");
       Object.defineProperty(navigator, "permissions", { configurable: true, value: { query: async () => status } });
       open();
       fireEvent.click(await screen.findByRole("button", { name: "Turn on location" }));
       expect(screen.getByText(/set Location to Allow/)).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "I've turned it on" })).toBeInTheDocument();
       expect(getPosition).not.toHaveBeenCalled();
+      await waitFor(() => expect(listen).toHaveBeenCalled()); // it listens a moment after the drawer shows
       status.state = state;
       status.dispatchEvent(new Event("change"));
       expect(await screen.findByText(shown)).toBeInTheDocument();
@@ -344,7 +346,8 @@ describe("CitySelector suggestions", () => {
     open("/properties?city=Pune&locality=Baner&bhk=2");
     type("bandra");
     const option = await screen.findByRole("option", { name: /Bandra West/ });
-    expect(screen.getAllByRole("option", { name: /Bandra/ })).toHaveLength(2); // + Bandra East, our own
+    await screen.findByRole("option", { name: /Bandra East/ }); // our own list loads separately
+    expect(screen.getAllByRole("option", { name: /Bandra/ })).toHaveLength(2);
     expect(option).toHaveTextContent("Bandra WestMumbai, Maharashtra");
     fireEvent.click(option);
     expect(trigger()).toHaveTextContent("Bandra West");
