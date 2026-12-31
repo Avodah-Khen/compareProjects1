@@ -1,16 +1,10 @@
 // src/components/PropertyGallery
-import { useState, useCallback, useEffect, memo, Suspense, lazy } from "react";
+import { useState, useCallback, memo, Suspense, lazy } from "react";
 import { Images } from "lucide-react";
 import "./PropertyGallery.css";
-import { fallbackImg, getOptimizedImageUrl } from "../../../../utils/propertyHelpers";
+import { fallbackImg, getOptimizedImageUrl, handleImageError } from "../../../../utils/propertyHelpers";
 
 const PropertyLightbox = lazy(() => import("./PropertyLightbox"));
-
-// Resized copy failed: try the original once, then the placeholder drawing.
-const handleImageError = (original) => (e) => {
-  const img = e.currentTarget;
-  img.src = img.src === original ? fallbackImg : original;
-};
 
 const PropertyGallery = ({ coverImage, galleryImages = [], mediaFiles = [] }) => {
   const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -29,16 +23,6 @@ const PropertyGallery = ({ coverImage, galleryImages = [], mediaFiles = [] }) =>
   const closeLightbox = useCallback(() => {
     setLightboxOpen(false);
   }, []);
-
-  // Close lightbox on ESC
-  useEffect(() => {
-    if (!lightboxOpen) return;
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") closeLightbox();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [lightboxOpen, closeLightbox]);
 
   return (
     <div className={`gallery-section gallery-section--${thumbnails.length}`}>
