@@ -1,0 +1,112 @@
+.city-anchor { position: relative; display: flex; align-items: center; }
+
+.loc-prompt {
+  position: absolute;
+  top: calc(100% + var(--space-3));
+  left: 0;
+  z-index: 1000;
+  box-sizing: border-box;
+  width: 340px;
+  padding: var(--space-4);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  white-space: normal;
+  animation: locPromptIn var(--dur-medium) var(--ease-out);
+}
+
+.loc-prompt:focus { outline: none; }
+
+@keyframes locPromptIn {
+  from { opacity: 0; transform: translateY(-8px); }
+}
+
+.loc-prompt__head { display: flex; align-items: center; gap: var(--space-2); }
+
+.loc-prompt__icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-full);
+  background: var(--color-primary-tint);
+  color: var(--color-primary);
+}
+
+.loc-prompt h2 {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--text-body);
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+}
+
+.loc-prompt p { margin: var(--space-2) 0 0; color: var(--color-ink-muted); }
+
+.loc-prompt ol {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.loc-prompt__close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--color-ink-muted);
+  cursor: pointer;
+}
+
+.loc-prompt__actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); }
+
+.loc-prompt__actions button {
+  flex: 1;
+  height: var(--control-height);
+  border: 1px solid var(--color-line-strong);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: var(--font-heading);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.loc-prompt__actions .loc-prompt__primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-dark);
+}
+
+.loc-prompt button:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Same place as the city menu on phones: full width under the header */
+@media (max-width: 553px) {
+  .loc-prompt {
+    position: fixed;
+    top: calc(var(--site-header-height) + var(--space-2));
+    left: var(--space-4);
+    right: var(--space-4);
+    width: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loc-prompt { animation: none; }
+}
