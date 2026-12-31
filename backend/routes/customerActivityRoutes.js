@@ -1,5 +1,5 @@
 //routes/customerActivityRoutes.js
-import { compareListSchema } from '../validators/requestValidators.js';
+import { compareListSchema, heartListSchema } from '../validators/requestValidators.js';
 import express from 'express';
 import mongoose from 'mongoose';
 const router = express.Router();
@@ -11,11 +11,10 @@ import { customerActionLimiter } from '../middleware/rateLimiters.js';
 import logger from '../utils/logger.js';
 import { safeErrorMeta } from '../utils/safeError.js';
 import { withoutExactSpotForIndividuals } from '../constants/propertyProjections.js';
+import { MAX_HEART_PROPERTIES, addHearts, heartPage, reorderByIds } from '../services/shortlistService.js';
 
 router.use(customerActionLimiter);
 
-// developerName + listedBy: the card says "Contact Builder/Owner/Agent".
-const PROPERTY_CARD_FIELDS = 'title price coverImage locality city propertyType bhk developerName listedBy metadata.moderation.verifiedAt';
 // Everything the /compare page tabs and frontend compareScoring.js read. Safe to be
 // wide: the compare list is capped at 4 docs, fetched by _id.
 const COMPARE_PROPERTY_FIELDS = [
@@ -28,25 +27,9 @@ const COMPARE_PROPERTY_FIELDS = [
   'state city locality pincode address landmarks mapLink showExactLocation',
   'metadata.analytics.popularityScore metadata.moderation.verifiedAt',
 ].join(' ');
-const DEFAULT_HEART_PAGE_SIZE = 20;
-const MAX_HEART_PAGE_SIZE = 50; // don't trust the client's ?heartLimit either
-
-// Re-orders a $in query's results (Mongo doesn't preserve $in order) to match
-// the customer's original array order, dropping any id that no longer
-// resolves to a document (e.g. deleted properties).
-function reorderByIds(ids, docs) {
-  const byId = new Map(docs.map((doc) => [String(doc._id), doc]));
-  return ids.map((id) => byId.get(String(id))).filter(Boolean);
-}
 
 router.get('/my-activity', protectCustomer, async (req, res) => {
   try {
-    const page = Math.max(parseInt(req.query.heartPage, 10) || 1, 1);
-    const limit = Math.min(
-      Math.max(parseInt(req.query.heartLimit, 10) || DEFAULT_HEART_PAGE_SIZE, 1),
-      MAX_HEART_PAGE_SIZE
-    );
-
     // heartProperties/compareProperties on the customer doc are just ids —
     // reading them unpopulated is cheap and gives us the total count and the
     // page slice without ever fetching more Property docs than one page needs.
@@ -54,40 +37,21 @@ router.get('/my-activity', protectCustomer, async (req, res) => {
       .select('heartProperties compareProperties')
       .lean();
 
-    const allHeartIds = customer.heartProperties.map(String);
-    const start = (page - 1) * limit;
-
-    // Only live listings: a saved listing that was later rejected, or hidden by
-    // an agent suspension, drops out. Find the live ids first (ids only, at most
-    // MAX_HEART_PROPERTIES) and page over those, so pages stay full and
-    // total/hasMore don't count listings the customer can't see.
-    const [liveHearts, compareDocs] = await Promise.all([
-      Property.find({ _id: { $in: customer.heartProperties }, status: 'approved' }).select('_id').lean(),
+    const [hearts, compareDocs] = await Promise.all([
+      heartPage(customer.heartProperties, req.query),
       Property.find({ _id: { $in: customer.compareProperties }, status: 'approved' })
         .select(COMPARE_PROPERTY_FIELDS)
         .lean(),
     ]);
-    const liveIds = new Set(liveHearts.map((doc) => String(doc._id)));
-    const liveHeartIds = customer.heartProperties.filter((id) => liveIds.has(String(id)));
-    // const heartPageIds = liveHeartIds; // TEMP: break pagination to verify the test catches it
-    const heartPageIds = liveHeartIds.slice(start, start + limit);
-
-    const heartDocs = await Property.find({ _id: { $in: heartPageIds } }).select(PROPERTY_CARD_FIELDS).lean();
 
     res.json({
       success: true,
       // Full, unpopulated id list — cheap, and used app-wide (e.g. the heart
       // icon on any property card) to know "is this property saved?" without
       // depending on which page of the Shortlist tab happens to be loaded.
-      heartedIds: allHeartIds,
-      // Only this page, fully populated — what the Shortlist tab renders.
-      heartProperties: reorderByIds(heartPageIds, heartDocs),
-      heartPagination: {
-        page,
-        limit,
-        total: liveHeartIds.length,
-        hasMore: start + limit < liveHeartIds.length,
-      },
+      heartedIds: customer.heartProperties.map(String),
+      // heartProperties: only this page, with the card's fields. heartPagination.
+      ...hearts,
       compareProperties: reorderByIds(customer.compareProperties, compareDocs).map(withoutExactSpotForIndividuals),
     });
   } catch (err) {
@@ -96,10 +60,17 @@ router.get('/my-activity', protectCustomer, async (req, res) => {
   }
 });
 
-// Generous wishlist cap — stops a scripted/abusive client from growing a
-// customer document unbounded (heartProperties, unlike compareProperties,
-// previously had no limit at all).
-const MAX_HEART_PROPERTIES = 200;
+// Homes a visitor saved in the browser before logging in
+router.post('/hearts', protectCustomer, async (req, res) => {
+  try {
+    const parsed = heartListSchema.safeParse(req.body ?? {});
+    if (!parsed.success) return res.status(400).json({ message: 'propertyIds must be an array' });
+    res.json({ success: true, ...(await addHearts(req.customer._id, parsed.data.propertyIds)) });
+  } catch (err) {
+    logger.error('Add hearts error', safeErrorMeta(err));
+    res.status(500).json({ message: 'Server error' });
+  }
+});
 
 // Toggle save property- favorite
 router.post('/toggle-heart/:propertyId', protectCustomer, async (req, res) => {

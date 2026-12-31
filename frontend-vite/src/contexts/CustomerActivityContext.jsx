@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import API from "../api/api";
 import toastError from "../utils/toastError";
 import flyHeart from "../utils/flyHeart";
+import { MAX_GUEST_HEARTS, addGuestHeart, readGuestHearts, removeGuestHearts } from "../utils/guestShortlist";
 import { CUSTOMER_DEVICES } from "../shared/push/push";
 import suggestPush from "../shared/push/suggestPush";
 import { AuthContext } from "./AuthContext";
@@ -17,8 +18,34 @@ export const CustomerActivityContext = createContext();
 const HEART_PAGE_SIZE = 20;
 const DEFAULT_HEART_PAGINATION = { page: 1, limit: HEART_PAGE_SIZE, total: 0, hasMore: false };
 
+// One page of saved homes, from the account or (no userId) from this browser
+const fetchHearts = async (userId, page = 1, limit = HEART_PAGE_SIZE) => {
+  const query = `${page > 1 ? `heartPage=${page}&` : ""}heartLimit=${limit}`;
+  if (userId) return (await API.get(`/api/customerActivity/my-activity?${query}`)).data;
+  const propertyIds = readGuestHearts();
+  if (propertyIds.length === 0) return { heartedIds: [] };
+  const { data } = await API.post(`/api/properties/shortlist?${query}`, { propertyIds });
+  return { ...data, heartedIds: propertyIds };
+};
+
+// Homes saved before logging in join the account. If it fails they stay in the
+// browser and the next visit tries again.
+const moveGuestHearts = async () => {
+  const propertyIds = readGuestHearts();
+  if (propertyIds.length === 0) return;
+  try {
+    const { data } = await API.post("/api/customerActivity/hearts", { propertyIds });
+    removeGuestHearts(propertyIds);
+    if (data?.notAdded > 0) {
+      toast(`Your shortlist is full, so ${data.notAdded} of the homes you saved couldn't be added.`, { id: "shortlist" });
+    }
+  } catch (err) {
+    console.error("Moving saved homes error:", err?.response?.status ?? err?.message);
+  }
+};
+
 export const CustomerActivityProvider = ({ children }) => {
-  const { currentUser } = useContext(AuthContext);
+  const { currentUser, loading: checkingLogin, syncingProfile } = useContext(AuthContext);
   const userId = currentUser?._id;
 
   // Full, unpopulated list of hearted property ids — used app-wide (e.g. the
@@ -45,6 +72,9 @@ export const CustomerActivityProvider = ({ children }) => {
   // descendants of this provider run their effects *before* this one in the same commit,
   // so they'd still see the pre-fetch value.
   const [activityReady, setActivityReady] = useState(false);
+  // The same for a visitor's homes. Kept apart: CompareSync must not take a
+  // visitor's list for the account's.
+  const [guestReady, setGuestReady] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -53,21 +83,36 @@ export const CustomerActivityProvider = ({ children }) => {
 
     const fetchActivity = async () => {
       if (!userId) {
-        if (!cancelled) {
-          setHeartedIds([]);
-          setHeartProperties([]);
-          setHeartPagination(DEFAULT_HEART_PAGINATION);
-          setSavedCompareProperties([]);
-          setActivityReady(false);
+        const ids = readGuestHearts();
+        const version = heartVersion.current;
+        setHeartedIds(ids);
+        setHeartProperties([]);
+        setHeartPagination({ ...DEFAULT_HEART_PAGINATION, total: ids.length });
+        setSavedCompareProperties([]);
+        setActivityReady(false);
+        setLoading(ids.length > 0);
+        try {
+          const data = await fetchHearts(null);
+          // A heart clicked meanwhile loads the list itself
+          if (!cancelled && version === heartVersion.current) {
+            setHeartProperties(data.heartProperties || []);
+            setHeartPagination(data.heartPagination || DEFAULT_HEART_PAGINATION);
+          }
+        } catch (err) {
+          console.error("Saved homes error:", err?.response?.status ?? err?.message);
+        } finally {
+          if (!cancelled) {
+            setLoading(false);
+            setGuestReady(true);
+          }
         }
         return;
       }
 
       try {
         if (!cancelled) setLoading(true);
-        const { data } = await API.get(
-          `/api/customerActivity/my-activity?heartLimit=${HEART_PAGE_SIZE}`
-        );
+        await moveGuestHearts();
+        const data = await fetchHearts(userId);
         if (!cancelled) {
           setHeartedIds(data.heartedIds || []);
           setHeartProperties(data.heartProperties || []);
@@ -97,9 +142,7 @@ export const CustomerActivityProvider = ({ children }) => {
 
     try {
       setLoadingMoreHearts(true);
-      const { data } = await API.get(
-        `/api/customerActivity/my-activity?heartPage=${nextPage}&heartLimit=${heartPagination.limit}`
-      );
+      const data = await fetchHearts(userId, nextPage, heartPagination.limit);
       setHeartProperties((prev) => [...prev, ...(data.heartProperties || [])]);
       setHeartPagination(data.heartPagination || heartPagination);
     } catch (err) {
@@ -113,7 +156,7 @@ export const CustomerActivityProvider = ({ children }) => {
   const refreshHearts = async () => {
     const version = heartVersion.current;
     try {
-      const { data } = await API.get(`/api/customerActivity/my-activity?heartLimit=${HEART_PAGE_SIZE}`);
+      const data = await fetchHearts(userId);
       if (version !== heartVersion.current) return;
       needsHeartRefresh.current = false;
       setHeartProperties(data.heartProperties || []);
@@ -127,6 +170,10 @@ export const CustomerActivityProvider = ({ children }) => {
   // button: the clicked element, so a heart can fly from it to the navbar on save
   const toggleHeart = async (propertyId, button) => {
     const wasHearted = heartedIds.includes(propertyId);
+    if (!userId && !wasHearted && heartedIds.length >= MAX_GUEST_HEARTS) {
+      toast.error(`You can only save up to ${MAX_GUEST_HEARTS} properties.`, { id: "shortlist" });
+      return;
+    }
     // Captured before removing, so a failed request can restore the exact
     // same card instead of a placeholder with no title/price/image.
     const removedProperty = wasHearted
@@ -151,13 +198,17 @@ export const CustomerActivityProvider = ({ children }) => {
     }
 
     try {
-      const { data } = await API.post(`/api/customerActivity/toggle-heart/${propertyId}`);
-      setHeartedIds(data.heartedIds || []);
+      if (userId) {
+        const { data } = await API.post(`/api/customerActivity/toggle-heart/${propertyId}`);
+        setHeartedIds(data.heartedIds || []);
+      } else {
+        setHeartedIds(wasHearted ? removeGuestHearts([propertyId]) : addGuestHeart(propertyId));
+      }
       await counted;
       toast.success(wasHearted ? "Removed from shortlist" : "Added to shortlist", { id: "shortlist" });
       if (!wasHearted) {
         needsHeartRefresh.current = true;
-        suggestPush(CUSTOMER_DEVICES);
+        if (userId) suggestPush(CUSTOMER_DEVICES);
       }
     } catch (err) {
       console.error("Toggle heart error:", err);
@@ -203,6 +254,7 @@ export const CustomerActivityProvider = ({ children }) => {
         syncCompareList,
         loading,
         activityReady,
+        heartsReady: activityReady || (guestReady && !checkingLogin && !syncingProfile),
       }}
     >
       {children}

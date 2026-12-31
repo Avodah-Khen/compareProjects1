@@ -3,8 +3,10 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import HomeShortlist from "../HomeShortlist";
+import { AuthContext } from "../../../../contexts/AuthContext";
 import { CustomerActivityContext } from "../../../../contexts/CustomerActivityContext";
 
+vi.mock("../../../../contexts/AuthContext", async () => ({ AuthContext: (await import("react")).createContext() }));
 const get = vi.hoisted(() => vi.fn());
 vi.mock("../../../../api/api", () => ({ default: { get } }));
 
@@ -25,8 +27,9 @@ const makeProps = (n) =>
     price: 15000000,
   }));
 
-const renderWith = (value, client = new QueryClient()) =>
+const renderWith = (value, client = new QueryClient(), currentUser = { _id: "me" }) =>
   render(
+    <AuthContext.Provider value={{ currentUser }}>
     <QueryClientProvider client={client}>
     <MemoryRouter>
       <CustomerActivityContext.Provider
@@ -43,6 +46,7 @@ const renderWith = (value, client = new QueryClient()) =>
       <Where />
     </MemoryRouter>
     </QueryClientProvider>
+    </AuthContext.Provider>
   );
 
 describe("HomeShortlist", () => {
@@ -98,7 +102,7 @@ describe("HomeShortlist", () => {
     const ui = (heartProperties) => (
       <QueryClientProvider client={client}>
         <MemoryRouter>
-          <CustomerActivityContext.Provider value={{ heartProperties, loading: false, activityReady: true, toggleHeart: vi.fn() }}>
+          <CustomerActivityContext.Provider value={{ heartProperties, loading: false, heartsReady: true, toggleHeart: vi.fn() }}>
             <HomeShortlist />
           </CustomerActivityContext.Provider>
         </MemoryRouter>
@@ -173,6 +177,11 @@ describe("HomeShortlist", () => {
       "href",
       "/customer-profile?tab=shortlist"
     );
+  });
+
+  it("links a visitor who isn't logged in to their own shortlist page", async () => {
+    renderWith({ heartProperties: makeProps(3) }, undefined, null);
+    expect(await screen.findByRole("link", { name: /View all/ })).toHaveAttribute("href", "/shortlist");
   });
 
   it("un-hearts a property from its card", async () => {

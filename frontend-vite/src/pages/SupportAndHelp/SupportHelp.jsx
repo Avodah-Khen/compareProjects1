@@ -36,7 +36,7 @@ const FAQS = [
   { id: "compare", topic: "buying", q: "How do I compare projects?",
     a: "Tap Add to compare on up to four projects, then open Compare to see them side by side." },
   { id: "shortlist", topic: "buying", q: "How do I shortlist a property?",
-    a: "Log in and tap the heart on any property. You'll find everything you've saved under Shortlist in your profile." },
+    a: "Tap the heart on any property, then tap the heart at the top of the page to see everything you've saved. You don't need to log in, but if you do, your shortlist is there on your other devices too." },
   { id: "brokerage", topic: "buying", q: "Do I pay any brokerage?",
     a: "No. CompareProjects doesn't charge buyers any brokerage. If you deal with an agent, any fee they charge is agreed between you and them." },
   { id: "rera", topic: "buying", q: "How do I check a project's RERA registration?",

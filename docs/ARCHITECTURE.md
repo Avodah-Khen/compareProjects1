@@ -39,6 +39,10 @@ In `resolveListingSearch()`, a word that names a listing, place or developer is 
 
 **After the last result.** `GET /api/properties/nearby` takes the same query as the listing and returns the areas around the searched place, which filter to change when few homes match, and with `list=1` the homes in those areas, nearest first (`services/nearbyAreaService.js`, `relaxFilters.js`; frontend `features/nearby/`). Area alerts (`/api/customers/area-alerts`, `services/areaAlertService.js`) are sent when an admin approves a listing for the first time, so listings imported straight into Mongo don't trigger them.
 
+## Shortlist
+
+A customer's hearts are ids on the Mongo customer. A visitor's are ids in the browser (`localStorage.guestShortlist`, `utils/guestShortlist.js`); their cards come from the public, read-only `POST /api/properties/shortlist` and are shown at `/shortlist`. At login `CustomerActivityContext` sends them to `POST /api/customerActivity/hearts`, which only adds, and clears the browser's copy once that succeeds. The context's `activityReady` stays false for visitors because `CompareSync` waits on it for the account's data; use `heartsReady` for "the shortlist is loaded".
+
 ## Frontend structure
 
 `frontend-vite/src/` is feature-first:
