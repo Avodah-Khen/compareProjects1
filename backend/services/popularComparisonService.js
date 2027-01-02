@@ -26,6 +26,9 @@ const TTL_SECONDS = 600;
 // Its own small cache: the key holds the city the visitor sent
 const cached = createCache({ name: 'popular-comparisons', maxKeys: 200 });
 
+// Home's cards are only a drawing without a main photo
+export const WITH_COVER = { 'coverImage.url': { $nin: [null, ''] } };
+
 export const COMPARISON_FIELDS =
   'title city locality price bhk area coverImage developerName propertyType slug ' +
   'listedBy projectName projectKey possessionStatus reraNumber metadata.moderation.verifiedAt';
@@ -50,8 +53,11 @@ const countGroups = () => {
 
 // The flat sizes of one project are separate listings. Matched by name and city, because
 // the same project can be saved under two projectKeys (developer or locality spelled differently).
-export const projectOf = (p) =>
-  p.projectName?.trim() ? `${p.projectName.trim()}|${p.city}`.toLowerCase() : p.projectKey ?? String(p._id);
+// Some imported names are numbers ("45"), and .lean() returns them as they are stored.
+export const projectOf = (p) => {
+  const name = String(p.projectName ?? '').trim();
+  return name ? `${name}|${p.city}`.toLowerCase() : p.projectKey ?? String(p._id);
+};
 
 // Most compared first. A project is in one group at most, so the row never repeats itself.
 const popularGroups = async (query) => {
@@ -124,6 +130,7 @@ export const getPopularComparisonGroups = (city) => {
       const query = {
         status: LISTING_STATUS.APPROVED,
         listingType: { $ne: LISTING_TYPES.RENT },
+        ...WITH_COVER,
         ...(cityFilter && { city: cityFilter }),
       };
       const groups = await popularGroups(query);

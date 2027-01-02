@@ -42,7 +42,7 @@ describe("Gallery (Find your city)", () => {
     expect(await screen.findByRole("button", { name: "Explore properties in Andheri" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Explore properties in Powai" })).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /^Explore properties in/ })).toHaveLength(2);
-    expect(get).toHaveBeenCalledWith("/api/properties?limit=60&city=Mumbai");
+    expect(get).toHaveBeenCalledWith("/api/properties?limit=60&hasPhotos=true&city=Mumbai");
   });
 
   it("opens the property list for the clicked locality", async () => {
@@ -59,7 +59,7 @@ describe("Gallery (Find your city)", () => {
     renderSection();
 
     expect(await screen.findByRole("button", { name: "Explore properties in Pune" })).toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith("/api/properties?limit=60");
+    expect(get).toHaveBeenCalledWith("/api/properties?limit=60&hasPhotos=true");
   });
 
   it("hides the section when there are no listings", async () => {

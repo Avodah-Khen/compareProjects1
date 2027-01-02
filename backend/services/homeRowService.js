@@ -11,7 +11,7 @@ import { buildCityFilter, cityNames } from '../utils/cityFilter.js';
 import { distanceExpr } from '../utils/near.js';
 import { createCache } from '../utils/withCache.js';
 import { areaPattern, getBaseLocality } from './locationSearchService.js';
-import { COMPARISON_FIELDS, MAX_GROUPS, getPopularComparisonGroups, projectOf } from './popularComparisonService.js';
+import { COMPARISON_FIELDS, MAX_GROUPS, WITH_COVER, getPopularComparisonGroups, projectOf } from './popularComparisonService.js';
 
 export const PICKS_CACHE_PREFIX = 'home-picks:';
 const MAX_LISTS_PER_CITY = 500;
@@ -20,6 +20,9 @@ const cached = createCache({ name: 'home-picks', maxKeys: 200 });
 
 // Only these can be picked, and a pick that stops being one leaves Home by itself
 export const LIVE_FOR_SALE = { status: LISTING_STATUS.APPROVED, listingType: { $ne: LISTING_TYPES.RENT } };
+
+// What Home may show: a card without a main photo is only a drawing. Still found in search.
+export const ON_HOME = { ...LIVE_FOR_SALE, ...WITH_COVER };
 
 const FEATURED_FIELDS =
   'title city locality price bhk furnishing area reraDate coverImage ' +
@@ -61,7 +64,7 @@ const pickedGroups = async (section, place, fields, without) => {
   const picks = await runningPicks(section, place, without);
   if (!picks.length) return [];
   const ids = picks.flatMap(({ properties }) => properties);
-  const live = await Property.find({ _id: { $in: ids }, ...LIVE_FOR_SALE }).select(fields).lean();
+  const live = await Property.find({ _id: { $in: ids }, ...ON_HOME }).select(fields).lean();
   const byId = new Map(live.map((p) => [String(p._id), p]));
   return picks
     .map(({ properties }) => properties.map((id) => byId.get(String(id))))
@@ -91,7 +94,7 @@ const areaListings = async (fields, { city, area }, { near, missing, picks }) =>
   const distance = near ? distanceExpr(near) : 0;
 
   const found = await Property.aggregate([
-    { $match: { ...LIVE_FOR_SALE, city: cityFilter, _id: { $nin: picks.map((p) => p._id) } } },
+    { $match: { ...ON_HOME, city: cityFilter, _id: { $nin: picks.map((p) => p._id) } } },
     { $match: { $or: [{ locality: inWider }, ...(near ? [{ $expr: { $lt: [distance, CLOSE] } }] : [])] } },
     { $addFields: {
       distance,
@@ -116,7 +119,7 @@ const fillRow = async (fields, place, picks, { near, limit, query }) => {
   const missing = limit - picks.length;
   if (!missing) return picks;
 
-  const match = { ...LIVE_FOR_SALE, ...query, _id: { $nin: picks.map((p) => p._id) } };
+  const match = { ...ON_HOME, ...query, _id: { $nin: picks.map((p) => p._id) } };
   const cityFilter = buildCityFilter(place.city);
   if (cityFilter) match.city = cityFilter;
 

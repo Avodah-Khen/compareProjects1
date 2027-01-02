@@ -49,7 +49,7 @@ const Gallery = () => {
   const { data: places = [] } = useQuery({
     queryKey: ['gallery-places', city ?? 'all', near],
     queryFn: async () => {
-      const params = new URLSearchParams({ limit: SAMPLE_SIZE });
+      const params = new URLSearchParams({ limit: SAMPLE_SIZE, hasPhotos: true });
       if (city) params.append('city', city);
       if (near) params.append('near', near);
       const res = await API.get(`/api/properties?${params}`);

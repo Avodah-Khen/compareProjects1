@@ -93,10 +93,10 @@ describe("GET /api/properties — extra filters", () => {
       reraApproved: true, featured: true, coverImage: { url: "https://x.test/a.jpg" }, floor: 3, amenities: ["Gymnasium"], area: { value: 1000, unit: "sqft" },
     });
     await createProperty({
-      ...base, title: "B", bathrooms: 5, ageOfProperty: "5-10 Years Old", developerName: "Godrej Properties", listingType: "resale",
+      ...base, title: "B", coverImage: undefined, bathrooms: 5, ageOfProperty: "5-10 Years Old", developerName: "Godrej Properties", listingType: "resale",
       floor: 12, security: ["Intercom Facility"], area: { value: 100, unit: "sqmts" },
     });
-    await createProperty({ ...base, title: "C", ageOfProperty: "15+ Years", area: { value: 5000, unit: "sqft" } });
+    await createProperty({ ...base, title: "C", coverImage: undefined, ageOfProperty: "15+ Years", area: { value: 5000, unit: "sqft" } });
     await createProperty({ title: "Pending", status: "pending", bathrooms: 2, reraApproved: true });
     // Mongoose sets createdAt itself, so older dates are written directly.
     await Property.collection.updateOne({ title: "B" }, { $set: { createdAt: daysAgo(20) } });

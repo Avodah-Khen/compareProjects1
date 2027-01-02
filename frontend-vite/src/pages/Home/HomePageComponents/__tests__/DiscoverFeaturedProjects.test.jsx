@@ -174,7 +174,7 @@ describe("DiscoverFeaturedProjects", () => {
     renderSection({ nearby: true });
 
     expect(await screen.findByRole("heading", { name: "Properties near Baner" })).toBeInTheDocument();
-    expect(get).toHaveBeenCalledWith("/api/properties?limit=24&city=Pune&near=18.559,73.779");
+    expect(get).toHaveBeenCalledWith("/api/properties?limit=24&hasPhotos=true&city=Pune&near=18.559,73.779");
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
     expect(screen.queryByText("Featured")).not.toBeInTheDocument();
 

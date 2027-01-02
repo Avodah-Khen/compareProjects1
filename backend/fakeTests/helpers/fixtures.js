@@ -53,6 +53,7 @@ export async function createProperty(overrides = {}) {
     furnishing: "Unfurnished",
     possessionStatus: "Ready to Move",
     unitsAvailable: 1,
+    coverImage: { url: "https://res.cloudinary.com/demo/image/upload/home.jpg" }, // Home needs one
     status: "pending",
     ...overrides,
   });
