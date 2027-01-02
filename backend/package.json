@@ -9,6 +9,7 @@
     "test:integration": "vitest run int.test.js",
     "test:all": "vitest run",
     "start": "node server.js",
+    "dev": "node --watch server.js",
     "lint": "eslint .",
     "create-user": "node scripts/createUser.js",
     "deactivate-user": "node scripts/deactivateUser.js",

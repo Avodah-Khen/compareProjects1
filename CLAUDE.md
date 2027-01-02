@@ -3,7 +3,7 @@
 CompareProjects: MERN real-estate comparison platform for India (search/filter/compare listings, developer dashboard, admin approval). Features and env vars: `README.md`. Detailed architecture (auth, roles, request flow, search, frontend layout): `docs/ARCHITECTURE.md`. Read the relevant section before touching that area.
 
 Monorepo, no root workspace. Work from inside the app directory:
-- `backend/`: Express API (Render web service). `npm test` (vitest, all), `npm run test:unit`, `npm run test:integration` (`*.int.test.js`), `npm run lint`, `npm start`.
+- `backend/`: Express API (Render web service). `npm test` (vitest, all), `npm run test:unit`, `npm run test:integration` (`*.int.test.js`), `npm run lint`, `npm start`, `npm run dev` (restarts itself on code changes; not on `.env` changes).
 - `frontend-vite/`: React 19 + Vite SPA (Render static site). `npm run dev|build|lint|test`; E2E `npm run test:e2e` (Playwright, `e2e/`).
 - `property-validator/`: standalone Zod script, not wired into the app.
 
