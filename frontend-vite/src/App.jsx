@@ -13,6 +13,7 @@ import Disclaimer from "./shared/Documents/Disclaimer";
 
 import CompareSync from "./components/CompareSync";
 import ScrollToTop from "./components/ScrollToTop";
+import RouteTitle from "./components/RouteTitle";
 
 // For Disclaimer — add <Disclaimer /> in your App.jsx layout (outside the Router
 // Switch but inside the Router) so it shows on every page:
@@ -115,6 +116,7 @@ const showBreadcrumbs = !hideBreadcrumbRoutes.some((path) =>
       <Header compareCount={compareList.length} />
       <CompareSync />
       <ScrollToTop />
+      <RouteTitle />
       {location.pathname === "/" && <NavigationBar />}
 
       {showBreadcrumbs && <Breadcrumbs />}

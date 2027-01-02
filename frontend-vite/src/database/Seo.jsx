@@ -1,5 +1,7 @@
 // src/components/Seo.js
-import { Title, Meta, Link } from "react-head";
+import { useEffect } from "react";
+import { useLocation } from "react-router-dom";
+import { Meta, Link } from "react-head";
 
 const Seo = ({ 
   title, 
@@ -8,10 +10,14 @@ const Seo = ({
   image, 
   type = "website" 
 }) => {
+  // Set directly: react-head adds a second <title>, and browsers only read the first.
+  // pathname is a dep because RouteTitle resets the title on navigation, even when ours is unchanged.
+  const { pathname } = useLocation();
+  useEffect(() => { if (title) document.title = title; }, [title, pathname]);
+
   return (
     <>
       {/* Basic SEO */}
-      <Title>{title}</Title>
       <Meta name="description" content={description} />
 
       {/* Canonical + OpenGraph */}

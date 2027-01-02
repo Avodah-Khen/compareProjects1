@@ -8,6 +8,7 @@ import useHeartProperty from '../../hooks/useHeartProperty';
 import shareLink from '../../utils/shareLink';
 import { useCompare } from '../../contexts/CompareContext';
 import Seo from '../../database/Seo';
+import { SITE_NAME } from '../../constants/pageTitles';
 import { bhkLabel, formatCurrencyShort } from '../../utils/formatters';
 
 import { useProperty } from '../../hooks/useProperty';
@@ -178,7 +179,7 @@ function PropertyPage() {
   );
   if (!property) return (
     <>
-      <Seo title={notFound ? "Property not available" : "Property didn't load"} />
+      <Seo title={`${notFound ? "Property not available" : "Property didn't load"} | ${SITE_NAME}`} />
       <SkylineNotice
         is404={notFound}
         title={notFound ? "This property isn't available" : "We couldn't load this property"}
@@ -203,7 +204,7 @@ function PropertyPage() {
   // ── Render ───────────────────────────────────────────────────
   return (
     <div className="pp-root">
-      <Seo title={property.title} description={property.description} />
+      <Seo title={`${property.title} | ${SITE_NAME}`} description={property.description} />
 
       <div className="pp-layout">
 
