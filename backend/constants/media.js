@@ -37,6 +37,8 @@ export const FILE_EXTENSIONS = Object.freeze({
 });
 
 export const MAX_GALLERY_PHOTOS = 30;
+// Developers need this many photos (cover included) to post a listing.
+export const MIN_DEVELOPER_PHOTOS = 6;
 // One request may ask for this many upload links (2 photos × large + thumb).
 export const MAX_SIGN_BATCH = 4;
 export const UPLOAD_URL_TTL_SECONDS = 300;

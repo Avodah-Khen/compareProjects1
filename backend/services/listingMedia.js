@@ -13,7 +13,8 @@
 // While media storage is off (services/mediaStorage.js) nothing can be
 // uploaded, so only links the listing already had are accepted. Any other link
 // points at a file we don't control, which could be swapped after review.
-import { MEDIA_KINDS } from '../constants/media.js';
+import { MEDIA_KINDS, MIN_DEVELOPER_PHOTOS } from '../constants/media.js';
+import { LISTED_BY } from '../constants/roles.js';
 import { headObject, isMediaStorageEnabled, keyFromPublicUrl, ownerKeyPrefix } from './mediaStorage.js';
 
 /** Every stored-file link on a listing, with what kind of file it must be. */
@@ -29,6 +30,25 @@ export const mediaRefs = (listing = {}) =>
   ]
     .filter(([, url]) => Boolean(url))
     .map(([kind, url]) => ({ kind, url }));
+
+// Different photos on a listing, the cover included.
+const photoCount = ({ coverImage, galleryImages } = {}) =>
+  new Set([coverImage?.url, ...(galleryImages ?? []).map((img) => img?.url)].filter(Boolean)).size;
+
+/**
+ * Why a developer's listing has too few photos, or null when it has enough.
+ * An older listing with fewer can still be edited, but not go below what it had.
+ * No rule while uploads are off: nobody could meet it.
+ *
+ * @param {object} listing    the listing as it would be saved
+ * @param {string} listedBy
+ * @param {object} [existing] the saved listing when editing
+ */
+export const photoShortfall = (listing, listedBy, existing = null) => {
+  if (listedBy !== LISTED_BY.DEVELOPER || !isMediaStorageEnabled()) return null;
+  const needed = existing ? Math.min(MIN_DEVELOPER_PHOTOS, photoCount(existing)) : MIN_DEVELOPER_PHOTOS;
+  return photoCount(listing) < needed ? `Add at least ${needed} ${needed === 1 ? 'photo' : 'photos'}` : null;
+};
 
 const fail = (status, message) => ({ status, message });
 
