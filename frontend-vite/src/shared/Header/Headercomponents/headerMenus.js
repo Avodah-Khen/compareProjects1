@@ -1,7 +1,8 @@
 // Content of the "For Owners", "For Agents" and "For Builder" header menus (HeaderMegaMenu).
 // signupPath is where "Post Property" (list item and banner button) goes when
-// signed out; postAs is the role it is meant for once signed in.
-// items are placeholders until those pages exist; they render as "Coming soon".
+// signed out; postAs is the role it is meant for once signed in. postLabel renames both.
+// postLinks are more ways in to the same place, each with a short line under it;
+// links go to their own page (text is optional).
 import { LISTED_BY } from "../../../constants/roles";
 
 export const OWNER_MENU = Object.freeze({
@@ -9,7 +10,10 @@ export const OWNER_MENU = Object.freeze({
   railLabel: "Owner Offerings",
   signupPath: "/customer-signup",
   postAs: LISTED_BY.OWNER,
-  items: ["Owner Services"],
+  postLinks: Object.freeze([
+    { label: "Sell your property", text: "Find buyers" },
+    { label: "Rent out your property", text: "Find your tenant" },
+  ]),
   banner: Object.freeze({
     title: "Sell faster at the right price!",
     text: "List your property now for FREE",
@@ -21,32 +25,43 @@ export const AGENT_MENU = Object.freeze({
   railLabel: "Agent Offerings",
   signupPath: "/agent-signup",
   postAs: LISTED_BY.AGENT,
-  items: ["Agent Services"],
+  postLinks: Object.freeze([
+    { label: "Advertise for sale", text: "Find buyers for your clients" },
+    { label: "Advertise for rent", text: "Find tenants for your clients" },
+  ]),
   banner: Object.freeze({
     title: "Reach more buyers with your listings!",
     text: "Join as an agent and list for FREE",
   }),
 });
 
-// Developers have their own login and can't sign up themselves: postPath (used
-// signed in or out) opens /post-property on the Developer card, to request an account.
+// Developers have their own login and can't sign up themselves, so they request access:
+// postPath (used signed in or out) opens /post-property on the Developer card.
 export const BUILDER_MENU = Object.freeze({
   label: "For Builder",
   railLabel: "Builder Offerings",
   postPath: "/post-property?role=developer",
-  links: Object.freeze([{ label: "Developer Login", to: "/login" }]),
-  items: ["Builder Services"],
+  postLabel: "Request Access",
+  postLinks: Object.freeze([{ label: "Advertise your projects", text: "Find home buyers" }]),
+  links: Object.freeze([{ label: "Developer Login", text: "Manage your projects", to: "/login" }]),
   banner: Object.freeze({
     title: "Put your projects in front of buyers!",
-    text: "List your projects for FREE",
+    text: "Get an account and list for FREE",
   }),
 });
 
-// The same menu inside the developer dashboard, where they are already signed in
+// Inside the developer dashboard they already have access, so it is Post Property again
 export const BUILDER_DASHBOARD_MENU = Object.freeze({
-  ...BUILDER_MENU,
+  label: BUILDER_MENU.label,
+  railLabel: BUILDER_MENU.railLabel,
   postPath: "/dashboard?tab=new",
-  links: Object.freeze([{ label: "My Listings", to: "/dashboard?tab=properties" }]),
+  links: Object.freeze([
+    { label: "My Listings", text: "Manage your projects", to: "/dashboard?tab=properties" },
+  ]),
+  banner: Object.freeze({
+    title: BUILDER_MENU.banner.title,
+    text: "List your projects for FREE",
+  }),
 });
 
 // Content of the "Projects" / "Buy" / "Rent" header menus (HeaderBrowseMenu).
@@ -140,13 +155,19 @@ export const BROWSE_MENUS = Object.freeze({
     label: "Rent",
     basePath: "/properties?intent=rent",
     allLabel: "All rentals",
-    // No filter links yet: production has no rentals, so they would open empty
-    // pages. Add type / BHK / furnishing columns once there are enough rentals
-    // (no budget column until the budget filter supports monthly rent).
-    columns: Object.freeze([]),
-    // Shown instead of the columns while there are none, so the panel isn't empty
-    emptyTitle: "Find a home to rent",
-    emptyText: "Rentals are new on CompareProjects. Browse what's listed so far.",
+    columns: Object.freeze([
+      typeColumn([["Flats / Apartments", "Flats/Apartments"], ["Villas", "Villa"], ["Office spaces", "Office Space"], ["Shops", "Shop/Showroom"]]),
+      BHK_COLUMN,
+      // A rental's price is its monthly rent
+      Object.freeze({
+        title: "By monthly rent",
+        links: Object.freeze([
+          { label: "Under ₹25,000", params: [["priceMax", "25000"]] },
+          { label: "₹25,000 – ₹50,000", params: [["priceMin", "25000"], ["priceMax", "50000"]] },
+          { label: "Above ₹50,000", params: [["priceMin", "50000"]] },
+        ]),
+      }),
+    ]),
     banner: Object.freeze({
       title: "Have a home to rent out?",
       text: "List it for FREE",

@@ -138,11 +138,14 @@ describe("HeaderBrowseMenu", () => {
     expect(toggle).toHaveAttribute("aria-expanded", "false");
   });
 
-  it("shows Rent with only All rentals and the banner (no rentals in production yet)", () => {
+  it("shows Rent with its own types, sizes, monthly rents and banner", () => {
     const { toggle } = renderMenu(BROWSE_MENUS.rent);
     fireEvent.click(toggle);
-    expect(screen.getByRole("link", { name: "All rentals →" })).toHaveAttribute("href", "/properties?intent=rent");
-    expect(screen.queryByRole("link", { name: "2 BHK" })).not.toBeInTheDocument();
+    const hrefOf = (name) => screen.getByRole("link", { name }).getAttribute("href");
+    expect(hrefOf("All rentals →")).toBe("/properties?intent=rent");
+    expect(hrefOf("Shops")).toBe("/properties?intent=rent&propertyType=Shop%2FShowroom");
+    expect(hrefOf("2 BHK")).toBe("/properties?intent=rent&bhk=2");
+    expect(hrefOf("₹25,000 – ₹50,000")).toBe("/properties?intent=rent&priceMin=25000&priceMax=50000");
     expect(screen.getByText("Have a home to rent out?")).toBeInTheDocument();
   });
 

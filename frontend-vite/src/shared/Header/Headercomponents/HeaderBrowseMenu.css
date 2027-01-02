@@ -126,56 +126,6 @@
   padding: var(--space-5);
 }
 
-/* ── No filter links yet (Rent): a short intro beside a drawn street ── */
-.header-browse__intro {
-  display: grid;
-  grid-template-columns: 290px auto;
-  align-items: center;
-  gap: var(--space-5);
-  padding: var(--space-5) var(--space-5) var(--space-5) var(--space-6);
-}
-
-.header-browse__intro-title {
-  margin: 0 0 var(--space-2);
-  font-family: var(--font-heading);
-  font-size: var(--text-xl);
-  font-weight: var(--weight-bold);
-  color: var(--color-ink);
-}
-
-.header-browse__intro-text {
-  margin: 0 0 var(--space-4);
-  font-size: var(--text-sm);
-  line-height: 1.5;
-  color: var(--color-ink-muted);
-}
-
-.header-browse__intro .header-browse__all {
-  display: inline-block;
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-full);
-}
-
-/* The Home page's buildings (TypeBuilding.jsx) on one ground line; their colours
-   are set here too, as BrowseByType.css only loads on Home */
-.header-browse__street {
-  --tb-wall: color-mix(in srgb, var(--color-primary) 16%, var(--color-surface));
-  --tb-side: color-mix(in srgb, var(--color-primary) 34%, var(--color-surface));
-  --tb-solid: color-mix(in srgb, var(--color-primary) 62%, var(--color-surface));
-
-  display: flex;
-  align-items: flex-end;
-  align-self: end;
-  border-bottom: 1px solid var(--color-primary-deep);
-}
-
-.header-browse__street svg { display: block; width: 120px; height: auto; }
-.header-browse__street .tb-wall { fill: var(--tb-wall); }
-.header-browse__street .tb-side { fill: var(--tb-side); }
-.header-browse__street .tb-solid { fill: var(--tb-solid); }
-.header-browse__street .tb-glass { fill: var(--color-surface); }
-
 .header-browse__title {
   margin: 0 0 var(--space-2);
   padding: 0 var(--space-3);

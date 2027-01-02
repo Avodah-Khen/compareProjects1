@@ -116,4 +116,9 @@ describe("BudgetFilter", () => {
 
     expect(onChange).toHaveBeenCalledWith(null);
   });
+
+  it("shows monthly rents in thousands for rentals", () => {
+    render(<BudgetFilter isRent value={{ min: 25_000, max: 50_000 }} onChange={vi.fn()} />);
+    expect(screen.getByText("₹25 K – ₹50 K")).toBeInTheDocument();
+  });
 });

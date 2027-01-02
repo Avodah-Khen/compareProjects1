@@ -109,13 +109,22 @@ a.header-mega__item:hover {
   background: var(--color-primary-tint);
 }
 
-.header-mega__item--soon {
-  color: var(--color-ink-muted);
-  cursor: default;
+/* A link with a short line under it */
+.header-mega__item--stacked {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
 }
 
-.header-mega__badge,
-.header-mega__soon {
+.header-mega__item-text {
+  font-size: var(--text-sm);
+  color: var(--color-ink-muted);
+}
+
+.header-mega__badge {
+  /* The letters sit a little low in their line: line the tag up with them */
+  position: relative;
+  top: 1px;
   display: inline-flex;
   align-items: center;
   padding: 0 var(--space-2);
@@ -128,11 +137,6 @@ a.header-mega__item:hover {
 .header-mega__badge {
   background: var(--color-primary);
   color: var(--color-surface);
-}
-
-.header-mega__soon {
-  background: var(--color-ink-fill);
-  color: var(--color-ink-muted);
 }
 
 /* ── Banner ── */
@@ -232,13 +236,12 @@ a.header-mega__item:hover {
   }
 
   .header-mega__rail-label,
-  .header-mega__soon {
+  .header-mega__item-text {
     color: var(--color-on-dark-muted);
   }
 
   .header-mega__rail-link,
-  .header-mega__item,
-  .header-mega__item--soon {
+  .header-mega__item {
     color: var(--color-on-dark);
   }
 

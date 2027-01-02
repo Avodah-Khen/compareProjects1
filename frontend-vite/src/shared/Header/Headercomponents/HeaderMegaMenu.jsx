@@ -15,6 +15,8 @@ export default function HeaderMegaMenu({ menu, closeMenu, currentUser = null }) 
   const postPath =
     menu.postPath ?? (currentUser ? postPropertyPath(currentUser, menu.postAs) : menu.signupPath);
 
+  const postLabel = menu.postLabel ?? "Post Property";
+
   // A link was chosen: close this menu and the mobile drawer
   const handleNavigate = () => {
     close();
@@ -50,23 +52,24 @@ export default function HeaderMegaMenu({ menu, closeMenu, currentUser = null }) 
           <ul className="header-mega__list">
             <li>
               <Link to={postPath} className="header-mega__item" onClick={handleNavigate}>
-                Post Property
+                {postLabel}
                 <span className="header-mega__badge">Free</span>
               </Link>
             </li>
-            {menu.links?.map(({ label, to }) => (
+            {menu.postLinks?.map(({ label, text }) => (
               <li key={label}>
-                <Link to={to} className="header-mega__item" onClick={handleNavigate}>
+                <Link to={postPath} className="header-mega__item header-mega__item--stacked" onClick={handleNavigate}>
                   {label}
+                  <span className="header-mega__item-text">{text}</span>
                 </Link>
               </li>
             ))}
-            {menu.items.map((label) => (
+            {menu.links?.map(({ label, text, to }) => (
               <li key={label}>
-                <span className="header-mega__item header-mega__item--soon">
+                <Link to={to} className="header-mega__item header-mega__item--stacked" onClick={handleNavigate}>
                   {label}
-                  <span className="header-mega__soon">Coming soon</span>
-                </span>
+                  {text && <span className="header-mega__item-text">{text}</span>}
+                </Link>
               </li>
             ))}
           </ul>
@@ -75,7 +78,7 @@ export default function HeaderMegaMenu({ menu, closeMenu, currentUser = null }) 
             <p className="header-mega__banner-title">{menu.banner.title}</p>
             <p className="header-mega__banner-text">{menu.banner.text}</p>
             <Link to={postPath} className="header-mega__cta" onClick={handleNavigate}>
-              Post Property
+              {postLabel}
             </Link>
           </div>
         </div>
