@@ -322,3 +322,50 @@ describe("YouTube links", () => {
     expect(res.status).toBe(400);
   });
 });
+
+describe("developers need at least 6 photos", () => {
+  const BY_DEVELOPER = { ...LISTING, developerName: "Acme Builders" };
+  const photosOf = (dev, n) =>
+    Array.from({ length: n }, (_, i) => ({ url: `${MEDIA}/listings/user/${dev._id}/p${i}-image.webp` }));
+  const bearerFor = (dev) => `Bearer ${signToken(dev)}`;
+  const add = (dev, media) =>
+    request(app).post("/api/properties/add").set("Authorization", bearerFor(dev)).send({ ...BY_DEVELOPER, ...media });
+
+  it("refuses a new listing with 5, and counts the cover once", async () => {
+    const dev = await createUser();
+    const five = photosOf(dev, 5);
+    const res = await add(dev, { coverImage: five[0], galleryImages: five });
+    expect(res.status).toBe(400);
+    expect(res.body.message).toBe("Add at least 6 photos");
+    expect(res.body.errors).toEqual({ galleryImages: "Add at least 6 photos" });
+    expect(await Property.countDocuments()).toBe(0);
+  });
+
+  it("accepts a cover and 5 more", async () => {
+    const dev = await createUser();
+    const [coverImage, ...galleryImages] = photosOf(dev, 6);
+    expect((await add(dev, { coverImage, galleryImages })).status).toBe(201);
+  });
+
+  it("doesn't ask owners for photos, nor developers while uploads are off", async () => {
+    const customer = await verifiedCustomer();
+    const owner = await request(app).post("/api/customers/listings").set("Authorization", bearer(customer)).send(LISTING);
+    expect(owner.status).toBe(201);
+
+    process.env.ENABLE_MEDIA_UPLOAD = "false";
+    expect((await add(await createUser(), {})).status).toBe(201);
+  });
+
+  it("lets an older listing with 2 photos be edited, but not lose one", async () => {
+    const dev = await createUser();
+    const galleryImages = photosOf(dev, 2);
+    const listing = await createProperty({ coverImage: undefined, userId: dev._id, ownerModel: "User", listedBy: "developer", galleryImages });
+    const edit = (body) =>
+      request(app).put(`/api/properties/update/${listing._id}`).set("Authorization", bearerFor(dev)).send({ ...CONSENT, ...body });
+
+    expect((await edit({ title: "A new title for the flat" })).status).toBe(200);
+    const res = await edit({ galleryImages: galleryImages.slice(1) });
+    expect(res.status).toBe(400);
+    expect(res.body.errors.galleryImages).toBe("Add at least 2 photos");
+  });
+});

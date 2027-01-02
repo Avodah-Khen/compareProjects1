@@ -37,9 +37,11 @@ describe("GET /api/properties — default page 1 is cached", () => {
     const spy = vi.spyOn(Property, "aggregate");
 
     await request(app).get(`${LIST_URL}?page=1&limit=12&sortBy=relevance`);
+    const firstRequest = spy.mock.calls.length;
     await request(app).get(`${LIST_URL}?page=1&limit=12&sortBy=relevance`);
 
-    expect(spy).toHaveBeenCalledTimes(1);
+    expect(firstRequest).toBeGreaterThan(0);
+    expect(spy).toHaveBeenCalledTimes(firstRequest);
   });
 
   it("a newly approved listing shows once caches are invalidated (as approve does)", async () => {
@@ -96,9 +98,10 @@ describe("GET /api/properties — real writes clear the cached default page", ()
     });
 
     await request(app).get(LIST_URL);
+    const firstRequest = spy.mock.calls.length;
     await request(app).get(LIST_URL);
 
-    expect(spy).toHaveBeenCalledTimes(2); // second request re-queried, not served the old page
+    expect(spy).toHaveBeenCalledTimes(firstRequest * 2); // second request re-queried, not served the old page
   });
 });
 
@@ -132,8 +135,36 @@ describe("GET /api/properties — page size is bounded", () => {
     const res = await request(app).get(`${LIST_URL}?limit=100000`);
 
     expect(res.status).toBe(200);
-    const facet = spy.mock.calls[0][0].find((stage) => stage.$facet).$facet.data;
+    const facet = spy.mock.calls[0][0].find((stage) => stage.$facet).$facet.cards;
     expect(facet).toContainEqual({ $limit: 100 });
+  });
+});
+
+describe("GET /api/properties — late pages", () => {
+  // Sorting whole cards passed the database's 32 MB sort limit on late pages.
+  it("orders the cards with small fields only, never photos or descriptions", async () => {
+    const spy = vi.spyOn(Property, "aggregate");
+    await request(app).get(LIST_URL);
+
+    const ordering = spy.mock.calls[0][0];
+    expect(Object.keys(ordering.find((stage) => stage.$project).$project).sort()).toEqual(
+      ["createdAt", "featured", "groupKey", "noPrice", "price"]
+    );
+  });
+
+  it("pages through every card once, in the same order as one big page", async () => {
+    for (let i = 0; i < 4; i++) {
+      await createProperty({ status: "approved", title: `Home ${i}`, price: 1_000_000 * ((i * 3) % 4 + 1), featured: i === 2 });
+    }
+    const ids = async (qs) => (await request(app).get(`${LIST_URL}?${qs}`)).body.data.map((c) => String(c._id));
+
+    for (const sortBy of ["relevance", "newest", "oldest", "price-low-high", "price-high-low"]) {
+      const all = await ids(`sortBy=${sortBy}&limit=100`);
+      const paged = [1, 2].map((page) => ids(`sortBy=${sortBy}&limit=3&page=${page}`));
+
+      expect(all).toHaveLength(6); // 4 + the two seeded listings
+      expect((await Promise.all(paged)).flat()).toEqual(all);
+    }
   });
 });
 

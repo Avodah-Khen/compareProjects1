@@ -18,7 +18,7 @@ import { parsePropertyInput, listingRuleErrors, fieldsNotForType } from '../vali
 import { ownerFilter } from '../middleware/listingOwner.js';
 import { LISTED_BY, LISTING_STATUS, OWNER_MODEL } from '../constants/roles.js';
 import { changedFields } from '../utils/changedFields.js';
-import { verifyListingMedia } from '../services/listingMedia.js';
+import { photoShortfall, verifyListingMedia } from '../services/listingMedia.js';
 import { CHEAPEST_UNIT_SORT, GROUP_KEY_EXPR, NO_PRICE_EXPR, RELEVANCE_SORT } from '../constants/listingGroups.js';
 import { resolveListingSearch } from '../services/searchService.js';
 import { comparisonRow, featuredRow, nearbyPicks, recentRow } from '../services/homeRowService.js';
@@ -604,6 +604,11 @@ const getAllApprovedProperties = asyncHandler(async (req, res) => {
   res.json(listingSearch?.spelling ? { ...body, spelling: listingSearch.spelling } : body);
 });
 
+// Two steps, so a late page costs no more than page 1: put every card in order
+// using only the small fields that order them, then load full details for this
+// page's cards. Sorting whole cards ran past the database's 32 MB sort limit on
+// late pages, and our plan has no disk sorting (allowDiskUse is ignored).
+//
 // distance: an expression that sorts the nearest first (with distance in groupSort)
 export const runListing = async (query, groupSort, skip, limit, page, distance = null) => {
   // totalProperties: count of individual matching Property documents, exactly
@@ -616,11 +621,40 @@ export const runListing = async (query, groupSort, skip, limit, page, distance =
     Property.countDocuments(query),
     Property.aggregate([
       { $match: query },
-      { $project: AGGREGATION_PROJECTION },
-      { $addFields: {
+      // Only what orders the cards: every key a GROUP_SORT_MAP sort uses, plus distance
+      { $project: {
+        groupKey: GROUP_KEY_EXPR,
+        price: 1,
+        featured: 1,
+        createdAt: 1,
         noPrice: NO_PRICE_EXPR,
         ...(distance && { distance }),
       } },
+      { $group: {
+        _id:       '$groupKey',
+        ids:       { $push: '$_id' },
+        featured:  { $max: '$featured' },
+        createdAt: { $max: '$createdAt' },
+        lastId:    { $max: '$_id' }, // tiebreaker
+        noPrice:   { $min: '$noPrice' },
+        minPrice:  { $min: '$price' },
+        ...(distance && { distance: { $min: '$distance' } }),
+      } },
+      // $facet reuses the grouped set for both the page and the project count
+      { $facet: {
+        cards: [{ $sort: groupSort }, { $skip: skip }, { $limit: limit }, { $project: { ids: 1 } }],
+        count: [{ $count: 'n' }],
+      } },
+    ]),
+  ]);
+
+  const cards = facetResult?.cards ?? [];
+  const groups = cards.length
+    ? await Property.aggregate([
+      // `query` again: a listing taken down since the first step stays out
+      { $match: { $and: [query, { _id: { $in: cards.flatMap((card) => card.ids) } }] } },
+      { $project: AGGREGATION_PROJECTION },
+      { $addFields: { noPrice: NO_PRICE_EXPR } },
       // Sort by price before grouping so the $first-based fields below
       // (title, coverImage, slug…) consistently come from the cheapest unit
       // in the project — the frontend defaults to that unit too. noPrice keeps
@@ -667,30 +701,20 @@ export const runListing = async (query, groupSort, skip, limit, page, distance =
           popularityScore:  { $first: '$metadata.analytics.popularityScore' },
           featured:         { $max: '$featured' },
           createdAt:        { $max: '$createdAt' },
-          lastId:           { $max: '$_id' }, // tiebreaker for GROUP_SORT_MAP; not returned
-          noPrice:          { $min: '$noPrice' }, // price-sort key for GROUP_SORT_MAP; not returned
-          ...(distance && { distance: { $min: '$distance' } }), // sort key; not returned
           minPrice:         { $min: '$price' },
           maxPrice:         { $max: '$price' },
           bhkList:          { $addToSet: '$bhk' },
           units:            { $push: UNIT_PROJECTION },
         },
       },
-      // Grouping happens once above; $facet reuses that single grouped set
-      // for both the paginated card data and the project-count branch below,
-      // rather than grouping twice.
-      {
-        $facet: {
-          data:  [{ $sort: groupSort }, { $skip: skip }, { $limit: limit }],
-          count: [{ $count: 'n' }],
-        },
-      },
-    ]),
-  ]);
+    ])
+    : [];
 
   const totalProjects = facetResult?.count?.[0]?.n ?? 0;
-  // eslint-disable-next-line no-unused-vars -- lastId/noPrice/distance are only sort keys, dropped here
-  const data = (facetResult?.data ?? []).map(({ bhkList, units, popularityScore, lastId, noPrice, distance: _distance, ...group }) => ({
+  // $group returns the cards in any order: put them back in the order of step one
+  const groupOf = new Map(groups.map((group) => [String(group._id), group]));
+  const ordered = cards.map((card) => groupOf.get(String(card._id))).filter(Boolean);
+  const data = ordered.map(({ bhkList, units, popularityScore, ...group }) => ({
     ...withoutExactSpotForIndividuals(group),
     bhkList: [...new Set(bhkList)].filter((v) => v != null).sort((a, b) => a - b),
     units: [...units].sort((a, b) => (a.price ?? Infinity) - (b.price ?? Infinity)),
@@ -826,6 +850,15 @@ const meetsListingRules = (res, listing, listedBy) => {
   const fields = Object.keys(errors);
   if (!fields.length) return true;
   res.status(400).json({ success: false, message: `Invalid fields: ${fields.join(', ')}`, errors });
+  return false;
+};
+
+// Developers need a minimum number of photos (services/listingMedia.js).
+// Responds 400 and returns false when there are too few.
+const hasEnoughPhotos = (res, listing, listedBy, existing) => {
+  const message = photoShortfall(listing, listedBy, existing);
+  if (!message) return true;
+  res.status(400).json({ success: false, message, errors: { galleryImages: message } });
   return false;
 };
 
@@ -984,6 +1017,7 @@ const addProperty = asyncHandler(async (req, res) => {
   dropFieldsNotForRent(safeBody, listingType);
   dropShowExactLocationForDevelopers(safeBody, owner.listedBy);
   if (!meetsListingRules(res, safeBody, owner.listedBy)) return;
+  if (!hasEnoughPhotos(res, safeBody, owner.listedBy, null)) return;
 
   await refuseIfPendingCapReached(res, owner);
 
@@ -1171,6 +1205,7 @@ const updateProperty = asyncHandler(async (req, res) => {
   // required field either.
   const asSaved = dropFieldsNotForType({ ...saved, ...safeBody, listingType }, propertyType);
   if (!meetsListingRules(res, asSaved, listedBy)) return;
+  if (!hasEnoughPhotos(res, asSaved, listedBy, saved)) return;
 
   // An edit puts a reviewed listing back in the queue, so it counts like a new one
   if (property.status !== LISTING_STATUS.PENDING) await refuseIfPendingCapReached(res, owner);
