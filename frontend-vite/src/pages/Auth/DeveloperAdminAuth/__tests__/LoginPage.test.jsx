@@ -75,7 +75,7 @@ describe("LoginPage", () => {
     );
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/admin"));
     expect(mockClear).toHaveBeenCalled();
-    expect(toast.success).toHaveBeenCalledWith("Welcome back, Ada!");
+    expect(toast.success).toHaveBeenCalledWith("Welcome back, Ada!", { icon: "person" });
   });
 
   // 'user' is the legacy name for 'developer'; both must keep working until

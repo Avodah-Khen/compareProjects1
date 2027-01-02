@@ -123,7 +123,7 @@ export default function useMyListings(endpoints, { onSaved, enabled = true } = {
   const { mutate: deleteProperty } = useMutation({
     mutationFn: (id) => API.delete(endpoints.remove(id)),
     onSuccess: () => {
-      toast.success("Property deleted");
+      toast.success("Property deleted", { icon: "trash" });
       refresh();
     },
     onError: (err) => showListingError(err, "Failed to delete property"),

@@ -82,7 +82,7 @@ const CustomerLoginPage = ({ isAgent = false }) => {
     // the Mongo record and come back 401; load the profile again now, before
     // the profile page reads it. No token to store — the interceptor handles it.
     await auth?.refreshUser?.();
-    toast.success("Logged in successfully!", LOGIN_TOAST);
+    toast.success("Logged in successfully!", { ...LOGIN_TOAST, icon: "person" });
     navigate("/customer-profile");
 
   } catch (err) {

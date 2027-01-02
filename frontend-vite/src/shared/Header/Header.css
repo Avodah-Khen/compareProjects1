@@ -732,7 +732,17 @@ body:has(.customer-profile-page, .admin-page, .dashboard-shell) .header.scrolled
   gap: var(--space-3);
 }
 
-.compare-empty-toast strong { display: block; }
+/* Bold heading, lighter text under it, as in the app */
+.compare-empty-toast > span {
+  font-weight: var(--weight-medium);
+  color: var(--color-ink-muted);
+}
+
+.compare-empty-toast strong {
+  display: block;
+  font-weight: var(--weight-bold);
+  color: var(--color-ink);
+}
 
 .compare-empty-toast button {
   flex-shrink: 0;

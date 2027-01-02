@@ -90,7 +90,7 @@ describe("CustomerSignupPage — email verification wiring", () => {
     });
 
     expect(sendEmailVerification).toHaveBeenCalledTimes(1);
-    expect(toast.success).toHaveBeenCalledWith("Verification email sent — check your inbox!");
+    expect(toast.success).toHaveBeenCalledWith("Verification email sent — check your inbox!", { icon: "mail" });
 
     // Ordering matters: the backend call must resolve before the email is
     // sent, so a failed backend signup (which deletes the Firebase account)
@@ -113,7 +113,7 @@ describe("CustomerSignupPage — email verification wiring", () => {
     });
 
     // Non-blocking on failure: the toast only says where to resend it.
-    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("resend it from your profile"));
+    expect(toast.error).toHaveBeenCalledWith(expect.stringContaining("resend it from your profile"), { icon: "mail" });
 
     consoleSpy.mockRestore();
   });
@@ -168,7 +168,7 @@ describe("CustomerSignupPage — agent variant (/agent-signup)", () => {
         agentApplication: { agencyName: "Prime Realty", reraAgentId: "A51800012345" },
       })
     );
-    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/agent application submitted/i));
+    expect(toast.success).toHaveBeenCalledWith(expect.stringMatching(/agent application submitted/i), { icon: "mail" });
   });
 
   it("a plain customer signup sends no agent application", async () => {

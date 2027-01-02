@@ -54,7 +54,7 @@ const getStep = (role, currentUser) => {
   if (role === LISTED_BY.DEVELOPER) {
     return {
       hint: "Developer accounts are set up by our team. Tell us about your projects and we'll get in touch.",
-      action: { label: "Partner with us", popup: true },
+      action: { label: "Request access", popup: true },
       login: { text: "Already have a developer account?", label: "Login", to: "/login" },
     };
   }

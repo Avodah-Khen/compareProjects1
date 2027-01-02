@@ -180,7 +180,7 @@ describe("ListingMediaSection", () => {
     expect(screen.getByRole("button", { name: "Add photos" })).toBeDisabled();
 
     await pick("Choose photos", [photoFile("extra.jpg")]);
-    expect(toast.error).toHaveBeenCalledWith(`A listing can have up to ${MAX_PHOTOS} photos.`);
+    expect(toast.error).toHaveBeenCalledWith(`A listing can have up to ${MAX_PHOTOS} photos.`, { icon: "images" });
     expect(uploadFiles).not.toHaveBeenCalled();
   });
 

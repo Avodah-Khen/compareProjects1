@@ -1,5 +1,4 @@
 import toast from "react-hot-toast";
-import { Bell } from "lucide-react";
 import { enablePush, pushErrorText, pushStatus } from "./push";
 
 const STORAGE_KEY = "pushSuggestedAt";
@@ -31,7 +30,7 @@ export default function suggestPush(devicesUrl) {
           onClick={async () => {
             toast.dismiss(t.id);
             try {
-              if ((await enablePush(devicesUrl)) === "on") toast.success("Notifications are on");
+              if ((await enablePush(devicesUrl)) === "on") toast.success("Notifications are on", { icon: "bell" });
             } catch (err) {
               console.error("Push enable failed:", err.response?.status || err.code || err.message);
               toast.error(pushErrorText(err));
@@ -42,7 +41,7 @@ export default function suggestPush(devicesUrl) {
         </button>
       </span>
     ),
-    { id: "push", duration: 12000, icon: <Bell size={20} strokeWidth={1.75} color="var(--color-primary)" style={{ flexShrink: 0 }} aria-hidden="true" /> }
+    { id: "push", duration: 12000 }
   );
 }
 

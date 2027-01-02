@@ -157,7 +157,7 @@ function Header() {
           </button>
         </span>
       ),
-      { id: "compare", icon: <Scale size={20} strokeWidth={1.75} color="var(--color-primary)" style={{ flexShrink: 0 }} aria-hidden="true" /> }
+      { id: "compare" }
     );
   };
 

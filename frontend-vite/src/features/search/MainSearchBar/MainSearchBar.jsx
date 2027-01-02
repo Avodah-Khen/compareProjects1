@@ -88,8 +88,17 @@ export default function MainSearchBar() {
               </button>
             ))}
           </div>
-          <Link to={postPropertyPath(auth?.currentUser)} className="mainsearch-post-link">
-            Selling? Post your property free <span aria-hidden="true">→</span>
+          {/* "Selling?" and "Renting?" take turns (CSS only); screen readers get one steady name */}
+          <Link
+            to={postPropertyPath(auth?.currentUser)}
+            className="mainsearch-post-link"
+            aria-label="Selling or renting? Post your property free"
+          >
+            <span className="mainsearch-post-words">
+              <span className="mainsearch-post-word">Selling?</span>
+              <span className="mainsearch-post-word">Renting?</span>
+            </span>{" "}
+            Post your property free <span aria-hidden="true">→</span>
           </Link>
         </div>
 

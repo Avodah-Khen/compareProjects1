@@ -116,6 +116,45 @@
   text-decoration: underline;
 }
 
+/* "Selling?" / "Renting?" share one grid cell, so the line never changes width.
+   Same slide-up as the hero headline. Reduced motion: "Selling?" stays. */
+.mainsearch-post-words {
+  display: inline-grid;
+  overflow: hidden;
+  text-align: right; /* keeps the space before "Post" the same for both words */
+}
+
+.mainsearch-post-word {
+  grid-area: 1 / 1;
+}
+
+.mainsearch-post-word + .mainsearch-post-word {
+  opacity: 0;
+}
+
+/* The link's underline doesn't reach into the grid */
+.mainsearch-post-link:hover .mainsearch-post-word {
+  text-decoration: underline;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mainsearch-post-word {
+    animation: mainsearch-word calc(var(--dur-slow) * 10) var(--ease-out) infinite;
+  }
+
+  /* Half a cycle ahead: one word leaves as the other arrives */
+  .mainsearch-post-word + .mainsearch-post-word {
+    animation-delay: calc(var(--dur-slow) * -5);
+  }
+}
+
+@keyframes mainsearch-word {
+  0%, 44% { opacity: 1; transform: translateY(0); }
+  50% { opacity: 0; transform: translateY(-100%); }
+  50.01%, 94% { opacity: 0; transform: translateY(100%); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
 /* ---------- The pill bar: Location | Property type | Search ---------- */
 
 .mainsearch-row {

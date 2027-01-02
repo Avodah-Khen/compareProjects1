@@ -115,4 +115,43 @@ describe("SellPropertyForm with uploads on", () => {
 
     expect(await screen.findByText(/Paste the link to one YouTube video/)).toBeInTheDocument();
   });
+
+  describe("developers need at least 6 photos", () => {
+    const photo = (n) => ({ url: `https://media.test/${n}-image.webp`, category: "bedroom" });
+    const byDeveloper = (count) => ({
+      ...SAVED_LISTING,
+      listingType: "sale",
+      developerName: "Acme Builders",
+      possessionStatus: "Ready to Move",
+      unitsAvailable: 4,
+      coverImage: photo(1),
+      galleryImages: Array.from({ length: count - 1 }, (_, i) => photo(i + 2)),
+    });
+    const developer = { role: LISTED_BY.DEVELOPER, draftOwner: "d1" };
+    const openPhotos = () => userEvent.click(screen.getByRole("button", { name: /Photos and documents/, expanded: false }));
+
+    it("keeps Publish off with 5 and says how many are missing", async () => {
+      renderForm({ ...developer, editingId: null, formData: byDeveloper(5) });
+      tickConsent();
+      await openPhotos();
+      expect(screen.getByText("5 added, 1 more needed")).toBeInTheDocument();
+      expect(publishButton("Publish listing")).toBeDisabled();
+    });
+
+    it("allows Publish with 6", async () => {
+      renderForm({ ...developer, editingId: null, formData: byDeveloper(6) });
+      tickConsent();
+      await waitFor(() => expect(publishButton("Publish listing")).toBeEnabled());
+    });
+
+    it("lets an older listing with 2 be updated, but not with one removed", async () => {
+      renderForm({ ...developer, formData: byDeveloper(2) });
+      tickConsent();
+      await waitFor(() => expect(publishButton("Update listing")).toBeEnabled());
+      await openPhotos();
+      await userEvent.click(screen.getAllByRole("button", { name: "Remove photo" })[0]);
+      await waitFor(() => expect(publishButton("Update listing")).toBeDisabled());
+      expect(screen.getByText("1 added, 1 more needed")).toBeInTheDocument();
+    });
+  });
 });

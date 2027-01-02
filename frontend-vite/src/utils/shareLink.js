@@ -9,7 +9,7 @@ export default async function shareLink({ title, url }) {
       return;
     }
     await copyToClipboard(url);
-    toast.success("Link copied to clipboard");
+    toast.success("Link copied to clipboard", { icon: "copy" });
   } catch (err) {
     if (err?.name === "AbortError") return; // closed the share sheet
     toast.error("Couldn't share the link. Copy it from the address bar.");

@@ -103,8 +103,6 @@ const hideBreadcrumbRoutes = [
   "/admin",
   "/customer-profile",
   "/dashboard",
-  "/post-property",
-
 ];
 
 const showBreadcrumbs = !hideBreadcrumbRoutes.some((path) =>

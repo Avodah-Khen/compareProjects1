@@ -12,12 +12,12 @@
   line-height: 1.5;
 }
 
-/* Same width as the footer card and the scrolled header. The header is fixed and no
-   breadcrumbs show on this page, so clear the header ourselves. */
+/* Same width as the footer card and the scrolled header. The breadcrumbs
+   above already clear the fixed header. */
 .pp-container {
   max-width: calc(1400px + 2 * var(--page-gutter));
   margin: 0 auto;
-  padding: calc(var(--site-header-height) + var(--space-5)) var(--page-gutter) var(--space-7);
+  padding: var(--space-3) var(--page-gutter) var(--space-7);
   box-sizing: border-box;
 }
 
@@ -390,6 +390,127 @@
 
   .pp-start {
     justify-content: center;
+  }
+}
+
+/* Laptop-height screens: fit everything down to the start button and login link
+   without scrolling. The icon sits beside the card title and gaps are tighter;
+   text sizes stay the same. */
+@media (min-width: 901px) and (max-height: 900px) {
+  .pp-container {
+    padding-top: 0;
+    padding-bottom: var(--space-4);
+  }
+
+  /* "Free listing" sits beside the title instead of above it */
+  .pp-hero-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-3);
+  }
+
+  .pp-hero-badge {
+    order: 1;
+    margin-bottom: var(--space-2);
+  }
+
+  .pp-subtitle {
+    order: 2;
+    flex-basis: 100%;
+  }
+
+  .pp-steps {
+    margin-top: var(--space-3);
+  }
+
+  .pp-roles-label {
+    margin: var(--space-3) 0 var(--space-2);
+  }
+
+  .pp-option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto auto 1fr auto;
+    column-gap: var(--space-3);
+    padding: var(--space-4);
+  }
+
+  .pp-option > * {
+    grid-column: 1 / -1;
+  }
+
+  .pp-option-top {
+    display: contents;
+  }
+
+  .pp-option-icon,
+  .pp-radio {
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .pp-option-icon {
+    grid-column: 1;
+  }
+
+  .pp-radio {
+    grid-column: 3;
+  }
+
+  .pp-option > .pp-eyebrow,
+  .pp-option > .pp-option-title {
+    grid-column: 2;
+  }
+
+  .pp-option-title {
+    margin: 0;
+  }
+
+  .pp-option-desc {
+    margin: var(--space-2) 0;
+  }
+
+  .pp-needs-box {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .pp-needs {
+    gap: var(--space-1);
+  }
+
+  .pp-note {
+    margin-top: var(--space-2);
+  }
+
+  .pp-bar {
+    margin-top: var(--space-3);
+  }
+
+  .pp-login {
+    margin-top: var(--space-2);
+  }
+}
+
+/* Wide enough for the steps to sit beside the title */
+@media (min-width: 1200px) and (max-height: 900px) {
+  .pp-hero {
+    max-width: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-5);
+  }
+
+  .pp-steps {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+    margin-top: 0;
+  }
+
+  .pp-step:not(:last-child)::after {
+    width: 24px;
+    margin-inline: var(--space-2);
   }
 }
 

@@ -40,7 +40,7 @@ export default function DeleteAccount({ passwordErrors }) {
       setDeleting(false);
       return;
     }
-    toast.success("Your account was deleted");
+    toast.success("Your account was deleted", { icon: "trash" });
     navigate("/");
     logout().catch(() => {}); // the account is gone either way
   };

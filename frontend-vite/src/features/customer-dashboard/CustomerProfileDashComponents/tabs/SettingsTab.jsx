@@ -135,7 +135,7 @@ const SettingsTab = ({ initialSection = "account" }) => {
       const { data } = await API.put("/api/customers/me", values);
       updateProfile(data.customer);
       setAccountForm({ customerName: data.customer.customerName || "", customerPhone: data.customer.customerPhone || "" });
-      toast.success("Changes saved");
+      toast.success("Changes saved", { icon: "person" });
     } catch (err) {
       if (err.response?.data?.errors) showAccountErrors(err.response.data.errors);
       else toastError(err, "Couldn't save your changes. Please try again.");
@@ -176,7 +176,7 @@ const SettingsTab = ({ initialSection = "account" }) => {
       const credential = EmailAuthProvider.credential(user.email, passwordForm.currentPassword);
       await reauthenticateWithCredential(user, credential);
       await updatePassword(user, passwordForm.newPassword);
-      toast.success("Password updated successfully!");
+      toast.success("Password updated successfully!", { icon: "lock" });
       setPasswordForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
     } catch (err) {
       toast.error(PASSWORD_ERRORS[err.code] || "Couldn't update your password. Please try again.");

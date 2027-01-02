@@ -42,8 +42,16 @@
 .home-bbt__group-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--space-3);
   margin-bottom: var(--space-3);
+}
+
+/* A light line from the heading across its buildings, so the word doesn't float alone */
+.home-bbt__group-label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--color-line);
 }
 
 .home-bbt__pause {
@@ -65,6 +73,10 @@
 }
 
 .home-bbt__group-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-3);
   margin: 0;
   font-family: var(--font-heading);
   font-size: var(--text-md);
@@ -145,6 +157,35 @@
 .home-bbt__chip:focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
+}
+
+/* Side by side: the first Commercial plot's ground starts back across the gap, so both
+   groups stand on one street. One border, not a separate piece, which would land a
+   pixel off at 125% zoom. From this side only: sticking out on the right would count
+   as overflow and start the carousel. A tree marks where Commercial starts. */
+@media (min-width: 901px) {
+  .home-bbt__group:last-child .home-bbt__item:first-child .home-bbt__icon {
+    position: relative;
+    margin-left: calc(var(--space-6) * -1);
+    padding-left: calc(var(--space-2) + var(--space-6));
+  }
+
+  .home-bbt__group:last-child .home-bbt__item:first-child .home-bbt__icon::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: var(--space-6);
+    height: 64px;
+    background:
+      linear-gradient(var(--tree-trunk), var(--tree-trunk)) center bottom / 4px 34px no-repeat,
+      radial-gradient(closest-side, var(--tree-crown) 97%, transparent) center top / 28px 44px no-repeat;
+    pointer-events: none;
+
+    /* Own colours: the tree stays as it is when the building beside it lights up */
+    --tree-crown: color-mix(in srgb, var(--color-primary) 34%, var(--color-surface));
+    --tree-trunk: color-mix(in srgb, var(--color-primary) 62%, var(--color-surface));
+  }
 }
 
 /* Tablets and phones: one street per group */

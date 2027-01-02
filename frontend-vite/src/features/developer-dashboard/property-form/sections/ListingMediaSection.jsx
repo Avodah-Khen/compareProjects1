@@ -68,12 +68,15 @@ const areaOptions = PHOTO_CATEGORIES.map((c) => (
 
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`;
 
-const ListingMediaSection = ({ role }) => {
+// minPhotos: how many this poster needs to publish; 0 when photos are optional.
+const ListingMediaSection = ({ role, minPhotos = 0 }) => {
   const {
     control,
     register,
     setValue,
     getValues,
+    trigger,
+    getFieldState,
     formState: { errors },
   } = useFormContext();
 
@@ -120,8 +123,10 @@ const ListingMediaSection = ({ role }) => {
       const nextCover = list.find((p) => p.isCover) ?? list[0];
       setValue("coverImage", nextCover ? toStored(nextCover) : "", DIRTY);
       setValue("galleryImages", list.filter((p) => p !== nextCover).map(toStored), DIRTY);
+      // "Add at least 6 photos" goes away as soon as there are enough
+      if (getFieldState("galleryImages").invalid) trigger("galleryImages");
     },
-    [setValue]
+    [setValue, getFieldState, trigger]
   );
 
   const dropPending = useCallback((id) => {
@@ -166,7 +171,7 @@ const ListingMediaSection = ({ role }) => {
       const files = [...(fileList ?? [])];
       if (!files.length) return;
       const room = Math.max(0, MAX_PHOTOS - photos.length - working);
-      if (files.length > room) toast.error(`A listing can have up to ${MAX_PHOTOS} photos.`);
+      if (files.length > room) toast.error(`A listing can have up to ${MAX_PHOTOS} photos.`, { icon: "images" });
 
       const entries = files.slice(0, room).map((file, i) => {
         const preview = URL.createObjectURL(file);
@@ -260,6 +265,7 @@ const ListingMediaSection = ({ role }) => {
         {/* The whole box opens the file picker; slim once there are photos to show */}
         <button
           type="button"
+          name="galleryImages" // so a missing photo can bring this into view
           className={`lms-zone${isEmpty ? "" : " lms-zone--slim"}`}
           aria-label="Add photos"
           aria-describedby="photo-zone-help"
@@ -291,15 +297,26 @@ const ListingMediaSection = ({ role }) => {
         />
       </div>
 
+      {errors.galleryImages?.message && (
+        <span className="field-error" role="alert">{errors.galleryImages.message}</span>
+      )}
+
       {isEmpty ? (
         <p className="lms-help lms-empty">
-          Buyers look at listings with photos first. They are optional, so you can also publish now and add them later.
+          Buyers look at listings with photos first.{" "}
+          {minPhotos > 0
+            ? `You need at least ${minPhotos} to publish.`
+            : "They are optional, so you can also publish now and add them later."}
         </p>
       ) : (
         <>
           <div className="lms-list-head">
             <h4 className="lms-subtitle">Your photos</h4>
-            <span className="lms-help">{photos.length} of {MAX_PHOTOS}</span>
+            <span className="lms-help">
+              {photos.length < minPhotos
+                ? `${photos.length} added, ${minPhotos - photos.length} more needed`
+                : `${photos.length} of ${MAX_PHOTOS}`}
+            </span>
           </div>
           <ul className="lms-grid" aria-label="Your photos">
             {photos.map((photo, i) => {
@@ -397,7 +414,7 @@ const ListingMediaSection = ({ role }) => {
 
       <div className="lms-notes">
         <p className="lms-help">
-          Photos need to be at least 600 × 400 pixels. Up to {MAX_PHOTOS} photos.
+          Photos need to be at least 600 × 400 pixels. {minPhotos > 0 ? `At least ${minPhotos}, up` : "Up"} to {MAX_PHOTOS} photos.
           The cover photo is the one buyers see first.
         </p>
         <ul className="lms-rules" aria-label="Photo guidelines">

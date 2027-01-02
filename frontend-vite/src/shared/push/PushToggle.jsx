@@ -46,7 +46,7 @@ export default function PushToggle({ devicesUrl }) {
     try {
       const next = await enablePush(devicesUrl);
       setStatus(next);
-      if (next === "on") toast.success("Alerts are on for this device");
+      if (next === "on") toast.success("Alerts are on for this device", { icon: "bell" });
     } catch (err) {
       console.error("Push enable failed:", err.response?.status || err.code || err.message);
       toast.error(pushErrorText(err));
