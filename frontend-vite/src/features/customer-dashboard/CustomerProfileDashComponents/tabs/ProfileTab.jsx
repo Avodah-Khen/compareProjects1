@@ -185,10 +185,10 @@ const ProfileTab = ({ onNavigateTab, shortlistCount, compareCount }) => {
     setResendingVerification(true);
     try {
       await sendEmailVerification(CustomerAuth.currentUser);
-      toast.success("Verification email sent — check your inbox!");
+      toast.success("Verification email sent — check your inbox!", { icon: "mail" });
     } catch (err) {
       console.error("Resend verification email error:", err);
-      toast.error(VERIFICATION_ERROR_MESSAGES[err.code] || "Couldn't send the email. Please try again.");
+      toast.error(VERIFICATION_ERROR_MESSAGES[err.code] || "Couldn't send the email. Please try again.", { icon: "mail" });
     } finally {
       setResendingVerification(false);
     }

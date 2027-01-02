@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import toast, { Toaster, ToastBar } from "react-hot-toast";
 import { X } from "lucide-react";
+import ToastMark from "./ToastMark";
 import "./Toasts.css";
 
 const DRAG_START = 6; // px before a press counts as a drag, so clicks on buttons still work
@@ -50,9 +51,9 @@ function DraggableToast({ t }) {
       <ToastBar
         toast={t.type === "error" ? { ...t, ariaProps: { role: "alert", "aria-live": "assertive" } } : t}
       >
-        {({ icon, message }) => (
+        {({ message }) => (
           <>
-            {icon}
+            <ToastMark t={t} />
             {message}
             <button
               type="button"
@@ -80,18 +81,11 @@ export default function Toasts() {
         style: {
           fontFamily: 'var(--font-body)',
           fontSize: 'var(--text-sm)',
-          fontWeight: 'var(--weight-medium)',
+          fontWeight: 'var(--weight-semibold)',
           color: 'var(--color-ink)',
           background: 'var(--color-surface)',
-          border: '1px solid var(--color-line)',
           borderRadius: 'var(--radius-md)',
           boxShadow: 'var(--shadow-lg)',
-        },
-        success: {
-          iconTheme: {
-            primary: '#2457ff',  // brand blue (MUI needs a real hex; keep in sync with --color-primary)
-            secondary: '#fff',
-          },
         },
         error: {
           duration: 5000,  // errors stay longer

@@ -88,7 +88,7 @@ describe("PostProperty", () => {
     pick("Developer");
 
     expect(screen.getByRole("link", { name: "Login" })).toHaveAttribute("href", "/login");
-    fireEvent.click(screen.getByRole("button", { name: "Partner with us" }));
+    fireEvent.click(screen.getByRole("button", { name: "Request access" }));
 
     expect(await screen.findByRole("dialog")).toHaveTextContent("Partner form");
     expect(mockNavigate).not.toHaveBeenCalled();

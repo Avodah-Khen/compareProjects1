@@ -43,4 +43,16 @@ describe("Toasts", () => {
     drag(el, -60);
     expect(dismiss).toHaveBeenCalledWith("t1");
   });
+
+  it.each([
+    ["the kind's own icon", () => toast.success("Done"), "Done", "success", "lucide-check"],
+    ["a cross for errors", () => toast.error("Failed"), "Failed", "error", "lucide-x"],
+    ["the icon the message names", () => toast.success("Email sent", { icon: "mail" }), "Email sent", "success", "lucide-mail"],
+    ["the topic of its id", () => toast.error("List is full", { id: "compare" }), "List is full", "error", "lucide-scale"],
+  ])("shows %s", (_name, show, text, type, icon) => {
+    act(() => { show(); });
+    const mark = screen.getByText(text).closest(".site-toast").querySelector(".site-toast__mark");
+    expect(mark).toHaveClass(`site-toast__mark--${type}`);
+    expect(mark.querySelector("svg")).toHaveClass(icon);
+  });
 });

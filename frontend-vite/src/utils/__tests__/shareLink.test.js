@@ -15,7 +15,7 @@ describe("shareLink", () => {
     vi.stubGlobal("navigator", { clipboard: { writeText } });
     await shareLink(link);
     expect(writeText).toHaveBeenCalledWith(link.url);
-    expect(toast.success).toHaveBeenCalledWith("Link copied to clipboard");
+    expect(toast.success).toHaveBeenCalledWith("Link copied to clipboard", { icon: "copy" });
   });
 
   it("shows an error when the link can't be copied", async () => {

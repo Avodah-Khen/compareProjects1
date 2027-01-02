@@ -113,6 +113,30 @@ describe("who sees which picks", () => {
     expect((await save("nearby", "", [])).status).toBe(400);
   });
 
+  it("shows no home without a main photo in any row, and doesn't offer it to admins", async () => {
+    const galleryImages = [{ url: "https://res.cloudinary.com/demo/image/upload/room.jpg" }];
+    const near = { projectName: undefined, price: 5e6, bhk: 2, featured: true };
+    await Promise.all(["A", "B", "C"].map((title) => live(title, near)));
+    const [none, galleryOnly] = await Promise.all([
+      live("None", { ...near, coverImage: undefined }),
+      live("Gallery only", { ...near, coverImage: { url: "" }, galleryImages }),
+    ]);
+    await saved("featured", "", [none]);
+    await saved("nearby", "Andheri", [none, galleryOnly]);
+
+    const shown = ["A", "B", "C"];
+    expect(titles(await row("featured", { limit: 9 })).sort()).toEqual(shown);
+    expect(titles(await row("featured", { limit: 9, area: "Andheri" })).sort()).toEqual(shown);
+    expect(titles(await row("recent", { limit: 9 })).sort()).toEqual(shown);
+    expect(await row("nearby-picks", { area: "Andheri" })).toEqual([]);
+    expect((await row("popular-comparisons")).groups.flatMap((g) => titles(g.properties)).sort()).toEqual(shown);
+    expect(titles((await admin("get", "/listings?city=Mumbai")).body.listings).sort()).toEqual(shown);
+
+    // Still found on the Properties page
+    const all = await request(app).get("/api/properties?limit=50");
+    expect(titles(all.body.data)).toContain("None");
+  });
+
   it("keeps to the dates and hides offline listings", async () => {
     const [now, later, ended, offline] = await Promise.all(["Now", "Later", "Ended", "Offline"].map((t) => live(t)));
     await saved("featured", "", [

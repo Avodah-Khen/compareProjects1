@@ -113,9 +113,10 @@ const FilterPanel = ({
         </FilterSection>
 
         {/* Budget — {min,max} filter value, same shape/wiring as Area below.
-            No areaBounds-style prop needed: BudgetFilter uses its own fixed ₹ ladder. */}
+            No areaBounds-style prop needed: BudgetFilter uses its own fixed ₹ ladders (sale, monthly rent). */}
         <FilterSection title="Budget" icon={IndianRupee}>
           <BudgetFilter
+            isRent={filters.intent === "rent"}
             value={filters.budget ?? null}
             onChange={(budgetValue) => onFilterChange("budget", budgetValue ?? null)}
           />

@@ -80,7 +80,7 @@ const DiscoverFeaturedProjects = ({ nearby = false }) => {
       const nearest = near ? `&near=${near}` : "";
       const [{ data }, picks] = await Promise.all([
         API.get(nearby
-          ? `/api/properties?limit=${NEAR_FROM}${inCity}${nearest}`
+          ? `/api/properties?limit=${NEAR_FROM}&hasPhotos=true${inCity}${nearest}`
           : `/api/properties/featured?limit=${MAX_CARDS}${inCity}${nearest}${inArea}`),
         // Without the picks the row still has the nearest homes
         nearby ? API.get(`/api/properties/nearby-picks?${(inCity + inArea).slice(1)}`).catch(() => null) : null,

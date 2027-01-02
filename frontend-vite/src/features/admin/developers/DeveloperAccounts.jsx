@@ -34,7 +34,7 @@ const FIELDS = [
 const copyText = async (text, label) => {
   try {
     await copyToClipboard(text);
-    toast.success(`${label} copied`);
+    toast.success(`${label} copied`, { icon: "copy" });
   } catch {
     toast.error(`Couldn't copy the ${label.toLowerCase()}`);
   }

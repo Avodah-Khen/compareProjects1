@@ -30,8 +30,9 @@ import { draftKeyFor, removeDraft } from "../../listings/draftStorage";
 import { serializeValues } from "./draftValues";
 import { focusFirstError, prefersReducedMotion, topKey } from "./sectionConfig";
 import { formRoleConfig } from "./roleConfig";
-import { propertySchemas } from "../../../components/DevDashboardPageComponents/SellPropertyFormComponents/propertySchema";
+import { propertySchemaFor } from "../../../components/DevDashboardPageComponents/SellPropertyFormComponents/propertySchema";
 import { LISTED_BY } from "../../../constants/roles";
+import { minPhotosFor } from "../../../constants/media";
 import { LISTING_STATUS } from "../../admin/listingStatus";
 
 import "../../../styles/roundCheck.css";
@@ -63,9 +64,10 @@ const SellPropertyForm = ({
   const unitsRequired = requiredFields.includes("unitsAvailable");
   // Owner/agent listings hide the exact spot unless the poster opts in
   const offersExactLocation = role !== LISTED_BY.DEVELOPER;
-  const schema = propertySchemas[role] ?? propertySchemas[LISTED_BY.DEVELOPER];
   const firstId = sections[0].id;
   const isEditing = Boolean(editingId);
+  const minPhotos = minPhotosFor(role, isEditing ? formData : null);
+  const schema = propertySchemaFor(role, minPhotos);
   const isSubmitting = isAdding || isUpdating;
   // Only a field that already has a value is locked after approval (the API's
   // rule), so a legacy listing can still fill in one it never had.
@@ -123,7 +125,7 @@ const SellPropertyForm = ({
     handlePlaceChanged,
     handleMapClick,
     removePin,
-  } = usePropertyForm({ formData, onSubmit: handleValidSubmit, editingId, role });
+  } = usePropertyForm({ formData, onSubmit: handleValidSubmit, editingId, role, schema });
   const { control, trigger, getFieldState } = methods;
 
   // Editing a saved listing: show anything it already fails (e.g. an older
@@ -280,7 +282,7 @@ const SellPropertyForm = ({
       case "building":  return <BuildingSection unitsRequired={unitsRequired} />;
       case "rera":      return <ReraSection />;
       case "amenities": return <PropertyAmenitiesSection />;
-      case "media":     return <ListingMediaSection role={role} />;
+      case "media":     return <ListingMediaSection role={role} minPhotos={minPhotos} />;
       default:          return null;
     }
   };

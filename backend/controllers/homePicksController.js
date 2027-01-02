@@ -4,7 +4,7 @@ import HomePicks from '../models/HomePicks.js';
 import Property from '../models/Property.js';
 import { HOME_SECTIONS } from '../constants/homeSections.js';
 import {
-  LIVE_FOR_SALE, PICKS_CACHE_PREFIX, comparisonRow, featuredRow, placeKeys, recentRow,
+  LIVE_FOR_SALE, ON_HOME, PICKS_CACHE_PREFIX, comparisonRow, featuredRow, placeKeys, recentRow,
 } from '../services/homeRowService.js';
 import { areaPattern } from '../services/locationSearchService.js';
 import { resolveListingSearch } from '../services/searchService.js';
@@ -78,14 +78,14 @@ export const getPlaces = asyncHandler(async (_req, res) => {
 });
 
 // GET /api/admin/home-picks/listings?q=&city=&area=
-// With words: any live listing, searched like the listing page. Without: the place's own.
+// Only ones Home can show (with a main photo). With words: any live listing, searched like the listing page. Without: the place's own.
 export const findListings = asyncHandler(async (req, res) => {
   const { q, city, area } = req.query;
-  const filter = { ...LIVE_FOR_SALE };
+  const filter = { ...ON_HOME };
   if (typeof q === 'string' && q.trim()) {
     const search = await resolveListingSearch(q.trim().slice(0, 100));
     if (!search) return res.json({ listings: [] });
-    Object.assign(filter, search.filters, LIVE_FOR_SALE);
+    Object.assign(filter, search.filters, ON_HOME);
     if (search.and.length) filter.$and = search.and;
   } else {
     const cityFilter = buildCityFilter(city);

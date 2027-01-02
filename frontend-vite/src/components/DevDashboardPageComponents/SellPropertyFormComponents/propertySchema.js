@@ -3,7 +3,7 @@
   
 import { z } from "zod";
 import { LISTED_BY } from "../../../constants/roles";
-import { youtubeVideoId } from "../../../constants/media";
+import { youtubeVideoId, minPhotosFor, photoCount, tooFewPhotos } from "../../../constants/media";
 import { MEDIA_UPLOAD_ENABLED } from "../../../config/features";
 // Limits, minimums and required fields shared with the API (FORM-04)
 import {
@@ -233,7 +233,7 @@ const ROLE_OVERRIDES = {
   },
 };
 
-const buildPropertySchema = (role) =>
+const buildPropertySchema = (role, minPhotos) =>
   z.preprocess(
     withoutFieldsNotForType,
     z
@@ -264,6 +264,9 @@ const buildPropertySchema = (role) =>
           });
         }
       }
+      if (MEDIA_UPLOAD_ENABLED && photoCount(data) < minPhotos) {
+        ctx.addIssue({ path: ["galleryImages"], code: "custom", message: tooFewPhotos(minPhotos) });
+      }
       // Same check as the API (FORM-18)
       const floor = parseFloor(data.floor);
       if (Number.isInteger(floor) && data.totalFloors && floor > data.totalFloors) {
@@ -278,11 +281,20 @@ const buildPropertySchema = (role) =>
     }, { when: () => true })
   );
 
-// One schema per role, built once so the form resolver keeps a stable identity.
+// Each schema is built once, so the form resolver keeps a stable identity.
+const built = new Map();
+/** The rules for a poster. An unknown role gets the developer's, the strictest. */
+export const propertySchemaFor = (role, minPhotos = minPhotosFor(role)) => {
+  const known = ROLE_OVERRIDES[role] ? role : LISTED_BY.DEVELOPER;
+  const key = `${known}:${minPhotos}`;
+  if (!built.has(key)) built.set(key, buildPropertySchema(known, minPhotos));
+  return built.get(key);
+};
+
 export const propertySchemas = Object.freeze({
-  [LISTED_BY.DEVELOPER]: buildPropertySchema(LISTED_BY.DEVELOPER),
-  [LISTED_BY.AGENT]: buildPropertySchema(LISTED_BY.AGENT),
-  [LISTED_BY.OWNER]: buildPropertySchema(LISTED_BY.OWNER),
+  [LISTED_BY.DEVELOPER]: propertySchemaFor(LISTED_BY.DEVELOPER),
+  [LISTED_BY.AGENT]: propertySchemaFor(LISTED_BY.AGENT),
+  [LISTED_BY.OWNER]: propertySchemaFor(LISTED_BY.OWNER),
 });
 
 // Every field the form checks (the schemas are wrapped, so they have no .shape)

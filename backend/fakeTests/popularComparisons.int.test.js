@@ -4,6 +4,7 @@
 import { describe, it, expect, beforeAll, afterAll, beforeEach } from "vitest";
 import mongoose from "mongoose";
 import request from "supertest";
+import Property from "../models/Property.js";
 import app from "./helpers/testApp.js";
 import { startTestDb, stopTestDb, clearTestDb } from "./helpers/db.js";
 import { createCustomer, createProperty } from "./helpers/fixtures.js";
@@ -51,6 +52,13 @@ describe("GET /api/properties/popular-comparisons", () => {
     await compare(a, a, b); // a repeated id is still one home
 
     expect(await get()).toEqual({ popular: false, groups: [] });
+  });
+
+  it("copes with an imported project name saved as a number", async () => {
+    const [a] = await liveMany("ABC");
+    await Property.collection.updateOne({ _id: a._id }, { $set: { projectName: 45 } });
+
+    expect((await get()).groups.map(titles)).toEqual(["A + B + C"]);
   });
 
   it("leaves out listings that aren't live, and other cities when a city is given", async () => {

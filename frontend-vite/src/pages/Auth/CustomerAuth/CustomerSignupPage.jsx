@@ -138,7 +138,7 @@ const CustomerSignupPage = ({ isAgent = false }) => {
       });
 
       if (isAgent) {
-        toast.success("Agent application submitted — verify your email so our team can approve it.");
+        toast.success("Agent application submitted — verify your email so our team can approve it.", { icon: "mail" });
       }
 
       // Sent only after the backend record is confirmed created — if the
@@ -152,10 +152,10 @@ const CustomerSignupPage = ({ isAgent = false }) => {
       if (!accountUser.emailVerified) {
         try {
           await sendEmailVerification(accountUser);
-          toast.success("Verification email sent — check your inbox!");
+          toast.success("Verification email sent — check your inbox!", { icon: "mail" });
         } catch (verificationErr) {
           console.error("Failed to send verification email:", verificationErr?.code);
-          toast.error("Couldn't send the verification email. You can resend it from your profile.");
+          toast.error("Couldn't send the verification email. You can resend it from your profile.", { icon: "mail" });
         }
       }
 

@@ -119,7 +119,7 @@ describe("SellPropertyForm location", () => {
     act(() => maps.map.onClick(at(19.07, 72.87)));
 
     act(() => maps.map.onClick(at(51.5, -0.12))); // London
-    expect(toast.error).toHaveBeenCalledWith("Place the pin inside India.");
+    expect(toast.error).toHaveBeenCalledWith("Place the pin inside India.", { icon: "location" });
     expect(maps.marker.position).toEqual({ lat: 19.07, lng: 72.87 });
   });
 
@@ -188,7 +188,7 @@ describe("SellPropertyForm location", () => {
       address_components: [part("Dubai", "locality")],
     });
 
-    expect(toast.error).toHaveBeenCalledWith("Pick a place inside India.");
+    expect(toast.error).toHaveBeenCalledWith("Pick a place inside India.", { icon: "location" });
     expect(screen.getByText(NO_PIN)).toBeInTheDocument();
     expect(screen.getByLabelText(/^City/)).toHaveValue("Thane"); // address left as it was
   });

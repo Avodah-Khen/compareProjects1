@@ -3,7 +3,7 @@ import { useRef, useState, useCallback, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import toast from "react-hot-toast";
-import { propertySchemas, defaultPropertyValues } from "../propertySchema";
+import { propertySchemaFor, defaultPropertyValues } from "../propertySchema";
 import { LISTED_BY } from "../../../../constants/roles";
 import { MEDIA_UPLOAD_ENABLED } from "../../../../config/features";
 import { mediaPayload, videoUrlFrom } from "../../../../features/listings/media/mediaPayload";
@@ -80,11 +80,13 @@ const errorPaths = (errors, prefix = "") =>
   });
 
 // role: a LISTED_BY value; picks which fields the schema requires.
+// schema: that role's rules, when the caller has its own (propertySchemaFor).
 export const usePropertyForm = ({
   formData = {},
   onSubmit,
   editingId = null,
   role = LISTED_BY.DEVELOPER,
+  schema = propertySchemaFor(role),
 }) => {
   const autocompleteRef = useRef(null);
   const formRef = useRef(null);
@@ -93,7 +95,7 @@ export const usePropertyForm = ({
   const [coordinates, setCoordinates] = useState(() => coordinatesFrom(formData));
 
   const methods = useForm({
-    resolver: zodResolver(propertySchemas[role] ?? propertySchemas[LISTED_BY.DEVELOPER]),
+    resolver: zodResolver(schema),
     defaultValues: toFormValues(formData),
     mode: "onTouched", // validate on blur, not every keystroke
   });
@@ -178,7 +180,7 @@ export const usePropertyForm = ({
     const lng = place.geometry.location.lng();
     // The search box can suggest places abroad; the API would refuse the pin
     if (!isInIndia(lat, lng)) {
-      toast.error("Pick a place inside India.");
+      toast.error("Pick a place inside India.", { icon: "location" });
       return;
     }
     applyCoordinates(lat, lng);
@@ -195,7 +197,7 @@ export const usePropertyForm = ({
       const lat = e.latLng.lat();
       const lng = e.latLng.lng();
       if (!isInIndia(lat, lng)) {
-        toast.error("Place the pin inside India.");
+        toast.error("Place the pin inside India.", { icon: "location" });
         return;
       }
       applyCoordinates(lat, lng);

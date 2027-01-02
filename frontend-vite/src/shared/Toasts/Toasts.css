@@ -11,6 +11,22 @@
   transition: none; /* follows the pointer exactly */
 }
 
+/* Round icon (ToastMark.jsx) */
+.site-toast__mark {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-full);
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.site-toast__mark--success { background: var(--color-primary); }
+.site-toast__mark--error { background: var(--color-error-text); }
+
 .site-toast__close {
   display: inline-flex;
   flex-shrink: 0;

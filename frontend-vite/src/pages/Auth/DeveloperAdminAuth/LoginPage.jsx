@@ -70,7 +70,7 @@ const LoginPage = () => {
         // new account until it happens to go stale on its own.
         queryClient.clear();
         navigate(data.user.role === USER_ROLES.ADMIN ? '/admin' : '/dashboard');
-        toast.success(`Welcome back, ${data.user.displayName}!`);
+        toast.success(`Welcome back, ${data.user.displayName}!`, { icon: "person" });
       
         
     } catch (err) {

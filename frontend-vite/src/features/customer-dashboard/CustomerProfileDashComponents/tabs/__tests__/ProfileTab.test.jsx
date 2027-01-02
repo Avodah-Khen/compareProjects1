@@ -121,7 +121,7 @@ describe("ProfileTab — resend verification email", () => {
       expect(sendEmailVerification).toHaveBeenCalledWith(CustomerAuth.currentUser);
     });
 
-    expect(toast.success).toHaveBeenCalledWith("Verification email sent — check your inbox!");
+    expect(toast.success).toHaveBeenCalledWith("Verification email sent — check your inbox!", { icon: "mail" });
   });
 
   it("disables every resend button while the request is in flight", async () => {
@@ -154,7 +154,7 @@ describe("ProfileTab — resend verification email", () => {
     fireEvent.click(firstResend());
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith("Too many attempts — please wait a bit before trying again.");
+      expect(toast.error).toHaveBeenCalledWith("Too many attempts — please wait a bit before trying again.", { icon: "mail" });
     });
 
     consoleSpy.mockRestore();
@@ -169,7 +169,7 @@ describe("ProfileTab — resend verification email", () => {
     fireEvent.click(firstResend());
 
     await waitFor(() => {
-      expect(toast.error).toHaveBeenCalledWith("Couldn't send the email. Please try again.");
+      expect(toast.error).toHaveBeenCalledWith("Couldn't send the email. Please try again.", { icon: "mail" });
     });
 
     consoleSpy.mockRestore();

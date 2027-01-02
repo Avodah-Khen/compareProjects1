@@ -18,6 +18,21 @@ export const PHOTO_CATEGORIES = Object.freeze([
 
 export const MAX_PHOTOS = 30;
 
+// Developers need this many photos (cover included) to post a listing.
+export const MIN_DEVELOPER_PHOTOS = 6;
+
+/** Different photos on a listing, the cover included. */
+export const photoCount = ({ coverImage, galleryImages } = {}) =>
+  new Set([coverImage?.url, ...(galleryImages ?? []).map((p) => p?.url)].filter(Boolean)).size;
+
+/** Photos this poster must have. An older listing being edited (`saved`) keeps at least what it had. */
+export const minPhotosFor = (role, saved = null) => {
+  if (role !== LISTED_BY.DEVELOPER) return 0;
+  return saved ? Math.min(MIN_DEVELOPER_PHOTOS, photoCount(saved)) : MIN_DEVELOPER_PHOTOS;
+};
+
+export const tooFewPhotos = (min) => `Add at least ${min} ${min === 1 ? "photo" : "photos"}`;
+
 // The photo the poster picks
 export const PHOTO_INPUT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const PHOTO_INPUT_MAX_BYTES = 20 * 1024 * 1024;

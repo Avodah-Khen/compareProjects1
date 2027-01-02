@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 import HeaderMegaMenu from "../HeaderMegaMenu";
-import { OWNER_MENU, AGENT_MENU, BUILDER_MENU } from "../headerMenus";
+import { OWNER_MENU, AGENT_MENU, BUILDER_MENU, BUILDER_DASHBOARD_MENU } from "../headerMenus";
 
 vi.mock("../../../../config/features", () => ({ CUSTOMER_LISTINGS_ENABLED: true }));
 
@@ -28,7 +28,7 @@ describe("HeaderMegaMenu", () => {
     expect(screen.queryByText("Owner Offerings")).not.toBeInTheDocument();
   });
 
-  it("opens on click and shows the rail, Post Property, placeholders and banner", () => {
+  it("opens on click and shows the rail, sell and rent links, and banner", () => {
     const { trigger } = renderMenu();
     fireEvent.click(trigger);
 
@@ -36,9 +36,8 @@ describe("HeaderMegaMenu", () => {
     expect(screen.getByText("Owner Offerings")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /articles & news/i })).toHaveAttribute("href", "/property-guide");
     expect(screen.getByText("Sell faster at the right price!")).toBeInTheDocument();
-    // Placeholder: text with a "Coming soon" tag, not a link
-    expect(screen.getByText("Owner Services")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: /owner services/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /sell your property\s*find buyers/i })).toHaveAttribute("href", "/customer-signup");
+    expect(screen.getByRole("link", { name: /rent out your property\s*find your tenant/i })).toHaveAttribute("href", "/customer-signup");
   });
 
   it("sends owners to /customer-signup from both Post Property links", () => {
@@ -58,20 +57,34 @@ describe("HeaderMegaMenu", () => {
       expect(link).toHaveAttribute("href", "/agent-signup")
     );
     expect(screen.getByText("Agent Offerings")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /advertise for sale\s*find buyers/i })).toHaveAttribute("href", "/agent-signup");
+    expect(screen.getByRole("link", { name: /advertise for rent\s*find tenants/i })).toHaveAttribute("href", "/agent-signup");
   });
 
   it.each([["signed out", null], ["signed in as a customer", customer]])(
-    "For Builder, %s: developer login and the Developer card of Post Property",
+    "For Builder, %s: developer login, and Request Access on the Developer card",
     (_name, user) => {
       const { trigger } = renderMenu(BUILDER_MENU, vi.fn(), user);
       fireEvent.click(trigger);
 
-      expect(screen.getByRole("link", { name: "Developer Login" })).toHaveAttribute("href", "/login");
-      const links = screen.getAllByRole("link", { name: /post property/i });
-      expect(links).toHaveLength(2);
+      expect(screen.getByRole("link", { name: /developer login/i })).toHaveAttribute("href", "/login");
+      const links = screen.getAllByRole("link", { name: /request access|advertise your projects/i });
+      expect(links).toHaveLength(3); // two list items + banner button
       links.forEach((link) => expect(link).toHaveAttribute("href", "/post-property?role=developer"));
+      expect(screen.queryByText("Post Property")).not.toBeInTheDocument();
     }
   );
+
+  it("For Builder in the dashboard: Post Property and My Listings, no Request Access", () => {
+    const { trigger } = renderMenu(BUILDER_DASHBOARD_MENU);
+    fireEvent.click(trigger);
+
+    screen.getAllByRole("link", { name: /post property/i }).forEach((link) =>
+      expect(link).toHaveAttribute("href", "/dashboard?tab=new")
+    );
+    expect(screen.getByRole("link", { name: /my listings/i })).toHaveAttribute("href", "/dashboard?tab=properties");
+    expect(screen.queryByText("Request Access")).not.toBeInTheDocument();
+  });
 
   it.each([
     ["customer, For Owners", OWNER_MENU, customer, "/customer-profile?tab=post"],
